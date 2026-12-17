@@ -1,142 +1,37 @@
-/* Пока ивентов нет, остаются штатная вёрстка и палитра. */
-.tl-hero-top { display: contents }
-.tl-scene { display: none }
-
-:root[data-event] {
-  --event-light: #d8ffbe;
-  --event-glow: #4bcfbb;
-  --event-base: #080f16;
-  --event-card: #101f25;
-  --tl-acid: #a4f5ca;
-  --acid: var(--tl-acid);
-  --blue: var(--tl-acid);
-  --event-edge: color-mix(in srgb, var(--tl-acid) 30%, transparent);
-  --event-tint: color-mix(in srgb, var(--tl-acid) 8%, transparent);
-}
-:root[data-event="winter"] {
-  --event-light: #d9faff;
-  --event-glow: #63b7ff;
-  --event-base: #080f1c;
-  --event-card: #101c2d;
-  --tl-acid: #90d8ff;
-}
-:root[data-event="halloween"] {
-  --event-light: #ffdb97;
-  --event-glow: #ad5af8;
-  --event-base: #100b17;
-  --event-card: #211726;
-  --tl-acid: #ffa562;
-}
-:root[data-event="custom"] {
-  --event-light: #fff;
-  --event-glow: var(--tl-acid);
-  --event-base: #090c11;
-  --event-card: #14191e;
-}
-
-[data-event] body {
-  background:
-    radial-gradient(ellipse 62% 28% at 82% 7%, color-mix(in srgb, var(--event-glow) 14%, transparent), transparent 73%),
-    radial-gradient(ellipse 40% 32% at 4% 61%, var(--event-tint), transparent 80%), var(--event-base);
-}
-[data-event] .tl-orb { background: var(--event-tint) }
-[data-event] .tl-cursor-glow {
-  background: radial-gradient(430px circle at var(--glow-x,50%) var(--glow-y,50%),var(--event-tint), transparent 70%);
-}
-[data-event] .header .effects {
-  color: var(--tl-acid) !important;
-  background: var(--event-tint) !important;
-  border-color: var(--event-edge) !important;
-}
-[data-event] .header .effects[aria-pressed="false"] { color: #b5c0c8 !important }
-[data-event] .header :is(.brand, nav a):hover,
-[data-event] .tl-hero-overline,
-[data-event] .tl-hero-metrics > a b,
-[data-event] .tl-hero-metrics > a:hover strong,
-[data-event] .tl-metric-signature strong,
-[data-event] .tl-hero-bottom a,
-[data-event] .tl-ticker-track span,
-[data-event] .section-heading :is(.eyebrow, h2 > span),
-[data-event] .project-copy small { color: var(--tl-acid) }
-[data-event] .tl-hero h1 em {
-  background-image: linear-gradient(115deg, var(--event-light), var(--tl-acid) 39%, var(--event-glow) 68%, var(--tl-acid));
-  text-shadow: 0 0 34px var(--event-tint);
-}
-[data-event] .tl-hero h1 em::after,
-[data-event] .section-heading::after { background: linear-gradient(90deg,var(--tl-acid),transparent) }
-[data-event] .header nav a::after,
-[data-event] .tl-live-dot,
-[data-event] .tl-handle-dot,
-[data-event] .tl-scroll-line,
-[data-event] .tl-art-ring::before,
-[data-event] .project:hover .arrow,
-[data-event] .tl-toast { background: var(--tl-acid) }
-[data-event] .tl-live-dot, [data-event] .tl-art-ring::before {
-  animation-name: tl-season-glow;
-  box-shadow: 0 0 14px var(--tl-acid);
-}
-@keyframes tl-season-glow { 50% { box-shadow: 0 0 0 5px var(--event-tint),0 0 16px var(--tl-acid) } }
-[data-event] .tl-hero .hero-actions .button.primary {
-  background: linear-gradient(112deg, var(--event-light), var(--tl-acid));
-  box-shadow: 0 7px 26px var(--event-tint) !important;
-}
-[data-event] .tl-hero .hero-actions .button.primary:hover { filter: brightness(1.08) }
-[data-event] :is(.tl-art-ring, .tl-art-chip, .tl-ticker) { border-color: var(--event-edge) }
-[data-event] .tl-art-halo { background: radial-gradient(ellipse, var(--event-glow), transparent 72%); opacity: .23 }
-[data-event] .tl-art-chip { background: var(--event-card) }
-[data-event] .tl-hero .portrait,
-[data-event] .tl-hero .hero-art:hover .portrait {
-  border-color: var(--event-edge);
-  box-shadow: 0 0 0 9px var(--event-tint), 0 25px 90px #0009, 0 0 65px var(--event-tint);
-}
-[data-event] .tl-hero .hero-art:hover .portrait { border-color: var(--tl-acid) }
-[data-event] .music-player, [data-event] .closing {
-  background: var(--event-card) !important;
-  border-color: var(--event-edge) !important;
-}
-[data-event] .tl-domain-icon, [data-event] .tl-ticker, [data-event] .tl-hero-metrics > a:hover,
-[data-event] .tl-hero .hero-actions .button.secondary:hover { background: var(--event-tint) }
-[data-event] :is(.social-card, .team-card, .tl-domain-card, .project):hover {
-  border-color: var(--event-edge) !important;
-}
-
-/* Строка события остаётся в потоке и не перекрывает навигацию. */
-[data-event] .tl-hero-top, .tl-event, .tl-countdown, .tl-fireworks {
+/* Calendar and custom colors are set by events.js. */
+:root[data-event="custom"] { --accent: var(--tl-acid, #cca6ff); }
+:root[data-event="winter"] { --season: #90d8ff; }
+:root[data-event="halloween"] { --season: #ffab5c; }
+:root[data-event="newyear"] { --season: #ffda96; }
+[data-event] .hero-copy:has(.tl-event) .location { display: none; }
+.tl-event, .tl-countdown, .tl-fireworks {
   display: flex;
   align-items: center;
+  justify-content: center;
 }
-[data-event] .tl-hero-top { justify-content: space-between; gap: 18px }
 .tl-event {
-  flex-shrink: 0;
+  width: fit-content;
   gap: 14px;
-  font: 600 14px/1.2 "Space Grotesk", sans-serif;
-  color: var(--tl-acid);
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--tl-acid, var(--season, var(--accent)));
 }
-.tl-event-icon { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 0 9px var(--event-edge)) }
-.tl-event-icon > *, .tl-event-city { display: none }
+.tl-event-icon { width: 29px; height: 29px; flex: none; }
+.tl-event-icon > *, .tl-event-city { display: none; }
 [data-event="newyear"] :is(.event-pine, .tl-event-city),
 [data-event="winter"] .event-crystal,
 [data-event="halloween"] .event-pumpkin,
-[data-event="custom"] .event-spark { display: block }
-.tl-event-city { color: #adbbc4; font-size: 11px; font-weight: 500; letter-spacing: .04em; margin-top: 4px }
-.tl-countdown {
-  gap: 14px;
-  padding-left: 18px;
-  border-left: 1px solid var(--tl-line);
-  font-variant-numeric: tabular-nums;
-}
-.tl-countdown span {
-  position: relative;
-  text-align: center;
-  min-width: 2.8em;
-  color: #adbbc4;
-  font-size: 10px;
-}
+[data-event="custom"] .event-spark { display: block; }
+.tl-event-city, .tl-countdown span { color: #c6c0be; font-weight: 500; }
+.tl-event-city { font-size: 11px; letter-spacing: .05em; margin-top: 3px; }
+.tl-countdown { gap: 12px; padding-left: 14px; border-left: 1px solid var(--line); }
+.tl-countdown span { position: relative; text-align: center; min-width: 2.8em; font-size: 10px; }
 .tl-countdown b {
   display: block;
-  color: #f5fffe;
-  font: 600 23px/1.1 "Space Grotesk", sans-serif;
-  font-variant-numeric: tabular-nums;
+  color: white;
+  font: 600 20px/1.1 var(--mono);
   letter-spacing: -.04em;
   margin-bottom: 2px;
 }
@@ -144,106 +39,73 @@
   content: ":";
   position: absolute;
   top: 1px;
-  left: -7px;
+  left: -6px;
   transform: translateX(-50%);
-  color: var(--tl-acid);
-  font-size: 18px;
+  color: var(--season);
+  font-size: 14px;
 }
 .tl-fireworks {
-  border-radius: 100px;
+  border-radius: 32px;
   border: 1px solid #ffd99650;
-  padding: 0 15px;
+  padding-inline: 13px;
   min-height: 42px;
-  gap: 8px;
+  gap: 7px;
   background: #ffce710d;
-  color: #ffdf9f;
+  color: inherit;
   font-size: 12px;
-  transition: box-shadow .3s, background .3s;
+  transition: background .3s;
 }
-.tl-fireworks:hover { box-shadow: 0 0 23px #ffcc6b24; background: #ffcd761e }
-html:not([data-event="newyear"]) .tl-fireworks,
-.no-effects .tl-fireworks { display: none }
+.tl-fireworks:hover { background: #ffcd761e; }
+html:not([data-event="newyear"]) .tl-fireworks, .no-effects .tl-fireworks { display: none; }
+#tlSpaceCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
 
-/* Подсветка закреплена под шапкой. Иллюстрации двигаются вместе с аватаром. */
-[data-event="newyear"] :is(.header, .top)::after {
+/* The light strand stays at the top of the scene when the header follows the reader. */
+[data-event="newyear"] .hero::before {
   content: "";
   position: absolute;
-  top: calc(100% - 2px);
-  left: 0;
-  width: 100%;
-  height: 44px;
-  background: url("images/garland.svg") repeat-x center top;
+  inset: 0 0 auto;
+  height: 28px;
+  background: url("images/garland.svg") repeat-x center top / 190px auto;
   pointer-events: none;
-  animation: tl-lights 3.8s ease-in-out infinite alternate;
+  animation: lights 3.8s ease-in-out infinite alternate;
 }
-@keyframes tl-lights { from { opacity: .75 } to { opacity: 1; filter: brightness(1.24) } }
-[data-event="newyear"] .tl-hero-top { padding-top: 22px }
-[data-event="newyear"] .tl-scene,
-[data-event="winter"] .tl-scene,
-[data-event="halloween"] .tl-scene {
-  display: block;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: url("images/winter.svg") center / 100% 100% no-repeat;
+@keyframes lights { from { opacity: .55; } to { opacity: .9; } }
+[data-event="newyear"] .album { background-image: url(images/newyear.svg), url(images/winter.svg); }
+[data-event="winter"] .album { background-image: url(images/winter.svg); }
+[data-event="halloween"] .album { background-image: url(images/halloween.svg); }
+[data-event="halloween"] .sparks i:nth-child(3n) { background: #bf92f9; box-shadow: 0 0 7px #a361ff; }
+[data-event="halloween"] .landscape::after { background-image: radial-gradient(ellipse at center, #762a9e36, transparent 70%), linear-gradient(0deg, var(--ink), transparent 22%); }
+:is([data-event="winter"], [data-event="newyear"]) .sparks i {
+  background: #fff;
+  box-shadow: 0 0 4px #c8eaff;
+  animation-name: snowfall;
 }
-[data-event="newyear"] .tl-scene {
-  background-image: url("images/newyear.svg"), url("images/winter.svg");
-}
-[data-event="halloween"] .tl-scene { background-image: url("images/halloween.svg?v=2") }
-[data-event] .portrait-caption { text-shadow: 0 1px 5px #000 }
-
-/* На 404 используем те же даты и палитру. */
-[data-event] .top { position: relative }
-[data-event] .halo, [data-event] .profile { border-color: var(--event-edge) }
-[data-event] .top + .hero .profile { background: var(--event-card) }
-[data-event] .top + .hero .float-tag { background: var(--event-card); border-color: var(--event-edge) }
-
-/* Сохраняем пропорции пейзажа и оставляем свободным низ аватара. */
-@media (min-width: 801px) and (max-width: 1210px) {
-  [data-event] .tl-hero .portrait { height: auto; aspect-ratio: .84 }
-  [data-event] .tl-art-chip { font-size: 8px; letter-spacing: .08em; padding: 10px; gap: 9px }
+:is([data-event="winter"], [data-event="newyear"]) .sparks i:nth-child(5n) { width: 4px; height: 4px; }
+@keyframes snowfall {
+  0% { opacity: 0; transform: translate(0, -36vh); }
+  24%, 73% { opacity: .8; }
+  50% { transform: translate(24px, -15vh); }
+  100% { opacity: 0; transform: translate(8px, 7vh); }
 }
 @media (max-width: 1000px) {
-  .tl-fireworks { width: 44px; min-height: 44px; padding: 0; justify-content: center }
-  .tl-fireworks span { display: none }
-  [data-event] .tl-hero-kicker { gap: 9px; letter-spacing: .1em; font-size: 9px }
+  .tl-fireworks { width: 42px; padding: 0; }
+  .tl-fireworks span { display: none; }
+  .tl-event { font-size: 13px; gap: 9px; }
+  .tl-event-icon { width: 24px; }
+  .tl-countdown { gap: 9px; padding-left: 10px; }
+  .tl-countdown b { font-size: 18px; }
+  .tl-countdown span { min-width: 2.5em; font-size: 9px; }
+  .tl-countdown span + span::before { left: -4.5px; }
+  [data-event="newyear"] .hero::before { background-size: 145px auto; }
 }
-@media (max-width: 800px) {
-  [data-event] .tl-hero-kicker { display: none }
-  [data-event] .tl-hero-top { justify-content: center }
-  .tl-event { gap: 10px }
+@media (max-width: 559px), (max-width: 740px) and (min-height: 601px), (max-aspect-ratio: 1/1) and (max-width: 1120px) {
+  .tl-event { margin-inline: auto; text-align: left; }
 }
-@media (max-width: 580px) {
-  [data-event] .tl-hero .hero-art { height: 352px !important; transform: none }
-  [data-event] .tl-chip-top { top: 6% }
-  [data-event] .tl-chip-bottom { bottom: 0 }
-  [data-event] .tl-art-coordinate { letter-spacing: .1em }
-  [data-event] .tl-hero .portrait-caption { bottom: 12px; left: 16px; right: 16px; font-size: 8px }
-  [data-event="newyear"] :is(.header, .top)::after { background-size: 250px auto }
-  [data-event="newyear"] .tl-hero-top { padding-top: 12px }
-  .tl-event { font-size: 13px }
-  [data-event="newyear"] .tl-event { width: 100%; gap: 6px; justify-content: space-between }
-  .tl-event-icon { width: 28px; height: 28px }
-  .tl-countdown { gap: 9px; padding-left: 12px }
-  .tl-countdown b { font-size: 19px }
-  .tl-countdown span { min-width: 2.5em; font-size: 9px }
-  .tl-countdown span + span::before { left: -4.5px; font-size: 15px }
-  [data-event="newyear"] .tl-event-heading { margin-right: auto }
-}
-@media (max-width: 365px) {
-  [data-event] .tl-art-coordinate { font-size: 7px }
-  [data-event="newyear"] .tl-event-icon { display: none }
-  .tl-countdown { padding-left: 7px; gap: 8px }
-  .tl-event { font-size: 12px }
+@media (max-width: 365px), (min-width: 560px) and (max-width: 700px) and (orientation: landscape) {
+  [data-event="newyear"] .tl-event-icon { display: none; }
+  .tl-event { font-size: 12px; gap: 7px; }
+  .tl-countdown { padding-left: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tl-fireworks { display: none }
-  [data-event="newyear"] :is(.header, .top)::after { animation: none }
-  [data-event] .tl-live-dot { animation: none }
-}
-@media (max-width: 700px) {
-  [data-event] .header .effects > span { display: inline }
-  [data-event] .tl-hero .hero-art { margin-inline: auto }
+  .tl-fireworks { display: none; }
 }

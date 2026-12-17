@@ -1,458 +1,417 @@
 "use strict";
 
-(() => {
-  const intro = document.getElementById("intro");
+const byId = id => document.getElementById(id);
+const root = document.documentElement;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+let toastTimer;
 
-  try {
-    const alreadyShown = sessionStorage.getItem("tl-intro");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const effectsDisabled = document.documentElement.classList.contains("no-effects");
+function notify(message) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200);
+}
 
-    if (alreadyShown || reducedMotion || effectsDisabled) {
-      return;
-    }
+function setupNavigation() {
+  const header = document.querySelector(".header");
+  const nav = byId("navigation");
+  const menu = byId("menu");
+  const links = [...nav.querySelectorAll("a")];
+  const sections = links.map(link => document.querySelector(link.hash));
+  const player = byId("playerBody");
+  const playerToggle = byId("playerToggleBtn");
 
-    sessionStorage.setItem("tl-intro", "seen");
-  } catch {
-    return;
+  function setMenu(open) {
+    menu.setAttribute("aria-expanded", open);
+    nav.classList.toggle("open", open);
   }
 
-  if (!intro) {
-    return;
+  function setPlayer(open) {
+    player.hidden = !open;
+    playerToggle.setAttribute("aria-expanded", open);
   }
 
-  intro.hidden = false;
-
-  const dismiss = () => {
-    intro.hidden = true;
-    document.removeEventListener("keydown", dismiss);
-    document.removeEventListener("pointerdown", dismiss);
-  };
-
-  document.addEventListener("keydown", dismiss, { once: true });
-  document.addEventListener("pointerdown", dismiss, { once: true });
-  setTimeout(dismiss, 1500);
-})();
-
-(() => {
-  const escapeHtml = (value) => {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  };
-
-  const formatLabel = (key) => {
-    const labels = {
-      telegram: "Telegram",
-      vk: "VK",
-      instagram: "Instagram",
-      tiktok: "TikTok",
-      youtube: "YouTube",
-      x: "X",
-      github: "GitHub",
-      discord: "Discord",
-      twitch: "Twitch",
-      facebook: "Facebook",
-      snapchat: "Snapchat",
-      email: "Email"
-    };
-
-    return labels[key] || key.charAt(0).toUpperCase() + key.slice(1);
-  };
-
-  const team = typeof teamMembers === "undefined" ? [] : teamMembers;
-  const tracks = typeof playlist === "undefined" ? [] : playlist;
-
-  const renderTeam = () => {
-    const teamGrid = document.getElementById("teamGrid");
-    if (!teamGrid || !Array.isArray(team)) {
-      return;
-    }
-
-    const members = team.filter((member) => {
-      return member && member.name && member.name.trim() && member.avatar;
-    });
-
-    if (!members.length) {
-      teamGrid.innerHTML = "<p>Пока нет людей в круге.</p>";
-      return;
-    }
-
-    teamGrid.innerHTML = members
-      .map((member) => {
-        return `
-          <button class="team-card" type="button" data-member-id="${escapeHtml(member.id)}">
-            <img class="team-avatar" src="${escapeHtml(member.avatar)}" alt="${escapeHtml(member.name)}" loading="lazy">
-            <div>
-              <h3>${escapeHtml(member.name)}</h3>
-              <small>${escapeHtml(member.relationship || "В моём круге")}</small>
-            </div>
-            <span class="arrow" aria-hidden="true">→</span>
-          </button>
-        `;
-      })
-      .join("");
-
-    teamGrid.querySelectorAll(".team-card").forEach((button) => {
-      button.addEventListener("click", () => {
-        const member = team.find((item) => String(item.id) === button.dataset.memberId);
-        if (!member) {
-          return;
-        }
-
-        const modal = document.getElementById("profileModal");
-        const modalBody = document.getElementById("modalBody");
-
-        if (!modal || !modalBody) {
-          return;
-        }
-
-        modalBody.innerHTML = `
-          <img class="profile-avatar" src="${escapeHtml(member.avatar)}" alt="${escapeHtml(member.name)}">
-          <div class="profile-meta">
-            <span>${escapeHtml(member.relationship || "В кругу")}</span>
-            <h3 id="profileName">${escapeHtml(member.name)}</h3>
-          </div>
-          <p class="profile-description">${escapeHtml(member.description || "Описание пока не добавлено.")}</p>
-          <div class="profile-links">
-            ${Object.entries(member.socials || {})
-              .filter(([, value]) => typeof value === "string" && value.trim())
-              .map(([name, url]) => {
-                return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(formatLabel(name))}</a>`;
-              })
-              .join("") || "<span>Ссылки не добавлены.</span>"}
-          </div>
-        `;
-
-        modal.showModal();
-      });
-    });
-  };
-
-  const renderPosts = async () => {
-    const container = document.getElementById("postsContainer");
-    const retryButton = document.getElementById("retryPosts");
-
-    if (!container) {
-      return;
-    }
-
-    const showLoading = () => {
-      container.innerHTML = "<p>Загружаем записи…</p>";
-      if (retryButton) retryButton.hidden = true;
-    };
-
-    const showError = (message) => {
-      container.innerHTML = `<p>${escapeHtml(message)}</p>`;
-      if (retryButton) retryButton.hidden = false;
-    };
-
-    const parsePosts = (text) => {
-      const blocks = text
-        .split(/\n\s*\n/)
-        .map((block) => block.trim())
-        .filter(Boolean);
-
-      if (!blocks.length) {
-        return "<p>Пока нет заметок.</p>";
-      }
-
-      return blocks
-        .map((block) => {
-          const lines = block
-            .split(/\n/)
-            .map((line) => line.trim())
-            .filter(Boolean);
-
-          const links = lines
-            .map((line) => {
-              const value = line.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
-              if (value.includes(".") && !/\s/.test(value) && value.length > 3) {
-                return `https://${value}`;
-              }
-              return "";
-            })
-            .filter(Boolean);
-
-          const textContent = lines
-            .filter((line) => !links.includes(`https://${line.replace(/^https?:\/\//i, "").replace(/^www\./i, "")}`))
-            .map(escapeHtml)
-            .join("<br>");
-
-          return `
-            <div class="post-item">
-              ${textContent ? `<div>${textContent}</div>` : ""}
-              ${links.length ? `
-                <div class="link-list">
-                  ${links
-                    .map((url) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`)
-                    .join("")}
-                </div>
-              ` : ""}
-            </div>
-          `;
-        })
-        .join("");
-    };
-
-    const loadPosts = async () => {
-      showLoading();
-
-      try {
-        const response = await fetch("posts.txt", { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error("Не удалось получить заметки.");
-        }
-
-        const text = await response.text();
-        const html = parsePosts(text);
-        container.innerHTML = html;
-      } catch (error) {
-        showError(error.message || "Не удалось загрузить записи.");
-      }
-    };
-
-    if (retryButton) {
-      retryButton.addEventListener("click", loadPosts);
-    }
-
-    await loadPosts();
-  };
-
-  const initCopyHandle = () => {
-    const copyHandle = document.getElementById("copyHandle");
-    if (!copyHandle) {
-      return;
-    }
-
-    copyHandle.addEventListener("click", async () => {
-      const value = "@Toolgool";
-      try {
-        await navigator.clipboard.writeText(value);
-        const toast = document.getElementById("toast");
-        if (toast) {
-          toast.textContent = "Ник скопирован";
-          toast.classList.add("visible");
-          setTimeout(() => toast.classList.remove("visible"), 1800);
-        }
-      } catch {
-        // Silent fallback when clipboard is unavailable.
-      }
-    });
-  };
-
-  const initEffectsToggle = () => {
-    const toggle = document.getElementById("effects");
-    if (!toggle) {
-      return;
-    }
-
-    const root = document.documentElement;
-    const syncState = () => {
-      const active = !root.classList.contains("no-effects");
-      toggle.setAttribute("aria-pressed", String(active));
-      const label = toggle.querySelector("span");
-      if (label) {
-        label.textContent = active ? "Эффекты" : "Эффекты off";
-      }
-    };
-
-    syncState();
-    toggle.addEventListener("click", () => {
-      root.classList.toggle("no-effects");
-      syncState();
-    });
-  };
-
-  const initYear = () => {
-    const yearEl = document.getElementById("year");
-    if (yearEl) {
-      yearEl.textContent = new Date().getFullYear();
-    }
-  };
-
-  const initMusicPlayer = () => {
-    const playerToggle = document.getElementById("playerToggleBtn");
-    const playerBody = document.getElementById("playerBody");
-    const audioElement = document.getElementById("audioElement");
-    const playBtn = document.getElementById("playBtn");
-    const prevBtn = document.getElementById("prevBtn");
-    const nextBtn = document.getElementById("nextBtn");
-    const volumeInput = document.getElementById("volume");
-    const songTitle = document.getElementById("songTitle");
-    const miniState = document.getElementById("miniState");
-    const status = document.getElementById("audioStatus");
-
-    if (!playerToggle || !playerBody || !audioElement || !playBtn || !prevBtn || !nextBtn || !volumeInput) {
-      return;
-    }
-
-    if (!tracks.length) {
-      return;
-    }
-
-    let currentIndex = 0;
-    let isPlaying = false;
-
-    const updateStatus = (message) => {
-      if (status) {
-        status.textContent = message;
-      }
-    };
-
-    const syncPlayerUI = () => {
-      const track = tracks[currentIndex];
-      if (track && songTitle) {
-        songTitle.textContent = track.title;
-      }
-
-      if (miniState) {
-        miniState.textContent = isPlaying ? "Воспроизведение" : "Включить музыку";
-      }
-
-      playBtn.textContent = isPlaying ? "❚❚" : "▶";
-      playBtn.setAttribute("aria-pressed", String(isPlaying));
-      playerToggle.closest(".music-player")?.classList.toggle("playing", isPlaying);
-    };
-
-    const loadTrack = () => {
-      const track = tracks[currentIndex];
-      if (!track) {
-        return;
-      }
-
-      audioElement.src = track.url;
-      audioElement.load();
-      if (songTitle) {
-        songTitle.textContent = track.title;
-      }
-      updateStatus("Готово к воспроизведению");
-    };
-
-    playerToggle.addEventListener("click", () => {
-      const hidden = playerBody.hasAttribute("hidden");
-      playerBody.toggleAttribute("hidden", !hidden);
-      playerToggle.setAttribute("aria-expanded", String(hidden));
-    });
-
-    playBtn.addEventListener("click", async () => {
-      if (!tracks.length) {
-        return;
-      }
-
-      try {
-        if (audioElement.paused) {
-          if (!audioElement.src) {
-            loadTrack();
-          }
-          await audioElement.play();
-          isPlaying = true;
-        } else {
-          audioElement.pause();
-          isPlaying = false;
-        }
-        syncPlayerUI();
-      } catch {
-        updateStatus("Не удалось запустить воспроизведение");
-      }
-    });
-
-    nextBtn.addEventListener("click", () => {
-      currentIndex = (currentIndex + 1) % tracks.length;
-      loadTrack();
-      if (isPlaying) {
-        audioElement.play().catch(() => updateStatus("Не удалось воспроизвести следующий трек"));
-      }
-      syncPlayerUI();
-    });
-
-    prevBtn.addEventListener("click", () => {
-      currentIndex = (currentIndex - 1 + tracks.length) % tracks.length;
-      loadTrack();
-      if (isPlaying) {
-        audioElement.play().catch(() => updateStatus("Не удалось воспроизвести предыдущий трек"));
-      }
-      syncPlayerUI();
-    });
-
-    volumeInput.addEventListener("input", () => {
-      audioElement.volume = Number(volumeInput.value);
-    });
-
-    audioElement.addEventListener("ended", () => {
-      currentIndex = (currentIndex + 1) % tracks.length;
-      loadTrack();
-      audioElement.play().catch(() => updateStatus("Не удалось воспроизвести следующий трек"));
-      syncPlayerUI();
-    });
-
-    audioElement.volume = Number(volumeInput.value || 0.6);
-    loadTrack();
-    syncPlayerUI();
-  };
-
-  const profileDialog = document.getElementById("profileModal");
-  profileDialog?.querySelector(".modal-close")?.addEventListener("click", () => {
-    profileDialog.close();
+  menu.addEventListener("click", () => {
+    setPlayer(false);
+    setMenu(!nav.classList.contains("open"));
+    if (nav.classList.contains("open")) links[0].focus();
+  });
+  playerToggle.addEventListener("click", () => {
+    setMenu(false);
+    setPlayer(player.hidden);
   });
 
-  renderPosts();
-  renderTeam();
-  initCopyHandle();
-  initEffectsToggle();
-  initYear();
-  initMusicPlayer();
-})();
+  function dismiss() {
+    if (!player.hidden) playerToggle.focus();
+    if (nav.classList.contains("open")) menu.focus();
+    dismissPanels();
+  }
 
+  byId("playerClose").addEventListener("click", dismiss);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") dismiss();
+  });
+  document.addEventListener("click", event => {
+    if (!menu.contains(event.target)) setMenu(false);
+    if (!event.target.closest(".music-player")) setPlayer(false);
+  });
+  document.addEventListener("focusin", event => {
+    if (!header.contains(event.target)) dismissPanels();
+  });
+  function dismissPanels() {
+    setPlayer(false);
+    setMenu(false);
+  }
 
-/* TL polish: non-invasive interaction improvements */
-(() => {
-  if (window.__tlPolishLoaded) return;
-  window.__tlPolishLoaded = true;
-  const ready = () => {
-    const toast = document.createElement('div');
-    toast.id = 'tl-polish-toast';
-    toast.setAttribute('role','status');
-    toast.setAttribute('aria-live','polite');
-    document.body.append(toast);
-    let timeout;
-    const notify = message => {
-      toast.textContent = message;
-      toast.classList.add('is-visible');
-      clearTimeout(timeout);
-      timeout = setTimeout(() => toast.classList.remove('is-visible'), 2000);
-    };
-    document.querySelectorAll('a[target="_blank"]').forEach(a => {
-      a.rel = [...new Set((a.rel + ' noopener noreferrer').trim().split(/\s+/))].join(' ');
-    });
-    document.querySelectorAll('img:not([loading])').forEach(img => {
-      if (!img.closest('.hero,.tl-hero')) img.loading = 'lazy';
-      img.decoding = 'async';
-    });
-    document.querySelectorAll('a[href^="http"]').forEach(link => {
-      if (link.hasAttribute('data-tl-copy')) return;
-      link.addEventListener('contextmenu', event => {
-        if (!event.shiftKey) return;
-        event.preventDefault();
-        navigator.clipboard?.writeText(link.href).then(() => notify('Ссылка скопирована')).catch(() => {});
-      });
-    });
-    const accounts = document.getElementById('tlAccounts');
-    const open = document.getElementById('tlAccountsOpen');
-    if (accounts && open) {
-      open.setAttribute('aria-controls','tlAccounts');
-      open.setAttribute('aria-expanded',String(accounts.open));
-      accounts.addEventListener('close',() => open.setAttribute('aria-expanded','false'));
-      open.addEventListener('click',() => open.setAttribute('aria-expanded','true'));
-      accounts.addEventListener('click', event => {
-        if (event.target !== accounts) return;
-        const rect = accounts.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) accounts.close();
-      });
+  const directory = byId("directory");
+  document.querySelector('a[href="#directory"]').addEventListener("click", () => {
+    directory.open = true;
+  });
+  if (location.hash === "#directory") directory.open = true;
+
+  let current;
+  function updateHeader() {
+    header.classList.toggle("scrolled", scrollY > 32);
+    const index = sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight * .3);
+    if (current === index) return;
+    links[current]?.removeAttribute("aria-current");
+    links[index]?.setAttribute("aria-current", "location");
+    current = index;
+  }
+
+  updateHeader();
+  window.addEventListener("resize", updateHeader);
+  window.addEventListener("scroll", updateHeader, { passive: true });
+}
+
+function setupScenes() {
+  const hero = document.querySelector(".hero");
+  function newScene(theme, name) {
+    const image = new Image();
+    image.alt = "";
+    image.className = "scene";
+    image.dataset.theme = theme;
+    image.dataset.name = name;
+    return image;
+  }
+  const scenes = [hero.querySelector(".scene"), newScene("ice", "Лёд"), newScene("gold", "Золото")];
+  const controls = hero.querySelector(".scene-controls");
+  const counter = controls.querySelector("b");
+  let requested = 0;
+
+  async function step(direction) {
+    requested = (requested + direction + scenes.length) % scenes.length;
+    const index = requested;
+    const target = scenes[index];
+    if (!target.src) {
+      target.src = `images/${target.dataset.theme}.webp`;
+      hero.querySelector(".sparks").before(target);
     }
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',ready,{once:true}); else ready();
-})();
+    try {
+      await target.decode();
+    } catch {
+      target.removeAttribute("src");
+      if (index === requested) {
+        requested = scenes.findIndex(scene => scene.classList.contains("active"));
+        notify("Не удалось загрузить пейзаж");
+      }
+      return;
+    }
+    // Only the most recent selection may replace the visible scene.
+    if (index !== requested) return;
+    scenes.forEach(scene => scene.classList.toggle("active", scene === target));
+    root.dataset.theme = target.dataset.theme;
+    counter.textContent = String(index + 1).padStart(2, "0");
+    controls.style.setProperty("--progress", (index + 1) / scenes.length);
+    byId("sceneInfo").textContent = `${target.dataset.name}, ${index + 1} из ${scenes.length}`;
+  }
+
+  // Follow the winter calendar until the visitor picks another scene.
+  const season = new MutationObserver(() => {
+    const desired = root.dataset.event === "winter" ? 1 : 0;
+    if (desired !== requested) step(desired - requested);
+  });
+  season.observe(root, { attributes: true, attributeFilter: ["data-event"] });
+  if (root.dataset.event === "winter") step(1);
+
+  function select(direction) {
+    season.disconnect();
+    step(direction);
+  }
+
+  byId("previousScene").addEventListener("click", () => select(-1));
+  byId("nextScene").addEventListener("click", () => select(1));
+  controls.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") select(-1);
+    if (event.key === "ArrowRight") select(1);
+  });
+
+  // A horizontal swipe changes the scene. Let the browser handle vertical scrolling.
+  let start;
+  hero.addEventListener("touchstart", event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  hero.addEventListener("touchmove", event => {
+    if (!start || !event.cancelable) return;
+    const finger = event.touches[0];
+    const dx = Math.abs(finger.clientX - start.clientX);
+    if (dx > 12 && dx > 2 * Math.abs(finger.clientY - start.clientY)) event.preventDefault();
+  }, { passive: false });
+  hero.addEventListener("touchend", event => {
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(end.clientY - start.clientY)) {
+      select(dx < 0 ? 1 : -1);
+    }
+    start = null;
+  });
+
+  const toggle = byId("effects");
+  let disabled = false;
+  try { disabled = localStorage.getItem("tl-effects") === "off"; } catch {}
+  function syncEffects() {
+    const active = !disabled && !reduced.matches;
+    root.classList.toggle("no-effects", !active);
+    toggle.setAttribute("aria-pressed", active);
+    toggle.title = active ? "Выключить эффекты" : "Включить эффекты";
+    if (reduced.matches) toggle.title = "Эффекты отключены в настройках устройства";
+  }
+  toggle.addEventListener("click", () => {
+    if (reduced.matches) return notify(toggle.title);
+    disabled = !disabled;
+    try { localStorage.setItem("tl-effects", disabled ? "off" : "on"); } catch {}
+    syncEffects();
+    notify(disabled ? "Эффекты выключены" : "Эффекты включены");
+  });
+  reduced.addEventListener("change", syncEffects);
+  syncEffects();
+
+  const sparks = hero.querySelector(".sparks");
+  for (let i = 0; i < 42; i++) {
+    const spark = document.createElement("i");
+    spark.style.left = Math.random() * 100 + "%";
+    spark.style.top = 35 + Math.random() * 60 + "%";
+    spark.style.animationDuration = 6 + Math.random() * 9 + "s";
+    spark.style.animationDelay = -Math.random() * 15 + "s";
+    sparks.append(spark);
+  }
+  const onScreen = new IntersectionObserver(([entry]) => {
+    hero.classList.toggle("offscreen", !entry.isIntersecting);
+  });
+  onScreen.observe(hero);
+}
+
+function setupClock() {
+  const time = new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Bishkek", timeStyle: "medium" });
+  function tick() {
+    byId("clock").textContent = time.format(new Date());
+  }
+  tick();
+  setInterval(tick, 1000);
+  if (!window.TL_EVENTS || window.TL_EVENTS.mode === "off") {
+    byId("year").textContent = new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Bishkek", year: "numeric" }).format(new Date());
+  }
+}
+
+function setupPlayer() {
+  const audio = byId("audioElement");
+  const player = document.querySelector(".music-player");
+  const play = byId("playBtn");
+  const seek = byId("seek");
+  const volume = byId("volume");
+  const status = byId("audioStatus");
+  let index = 0;
+
+  if (typeof playlist === "undefined" || !playlist.length) {
+    player.hidden = true;
+    return;
+  }
+
+  const stamp = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  function updateProgress() {
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    seek.disabled = !duration;
+    seek.max = duration || 1;
+    seek.value = audio.currentTime;
+    byId("currentTime").textContent = stamp(audio.currentTime);
+    byId("duration").textContent = stamp(duration);
+    seek.setAttribute("aria-valuetext", stamp(audio.currentTime));
+  }
+  function updatePlay() {
+    const playing = !audio.paused;
+    play.innerHTML = icon(playing ? "pause" : "play");
+    play.setAttribute("aria-label", playing ? "Пауза" : "Воспроизвести");
+    player.classList.toggle("playing", playing);
+  }
+  async function start() {
+    status.textContent = "";
+    try {
+      await audio.play();
+    } catch (error) {
+      if (error.name !== "AbortError") status.textContent = "Не удалось включить трек. Попробуйте следующий.";
+    }
+  }
+  function load(offset, autoplay = false) {
+    index = (index + offset + playlist.length) % playlist.length;
+    const track = playlist[index];
+    byId("songTitle").textContent = track.title;
+    audio.src = track.url;
+    status.textContent = "";
+    updateProgress();
+    if (autoplay) start();
+  }
+
+  play.addEventListener("click", () => audio.paused ? start() : audio.pause());
+  byId("prevBtn").addEventListener("click", () => load(-1, !audio.paused));
+  byId("nextBtn").addEventListener("click", () => load(1, !audio.paused));
+  audio.addEventListener("ended", () => load(1, true));
+  audio.addEventListener("play", updatePlay);
+  audio.addEventListener("pause", updatePlay);
+  audio.addEventListener("durationchange", updateProgress);
+  audio.addEventListener("timeupdate", updateProgress);
+  seek.addEventListener("input", () => { audio.currentTime = Number(seek.value); });
+  volume.addEventListener("input", () => { audio.volume = Number(volume.value); });
+  audio.volume = Number(volume.value);
+  load(0);
+}
+
+function setupProfiles() {
+  byId("tlAccountsOpen").addEventListener("click", () => byId("tlAccounts").showModal());
+  document.querySelectorAll("dialog").forEach(dialog => {
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  });
+
+  if (typeof teamMembers === "undefined") return;
+  const grid = byId("teamGrid");
+  const modal = byId("profileModal");
+  const content = byId("modalBody");
+  for (const member of teamMembers) {
+    if (!member.name?.trim() || !member.avatar) continue;
+    const card = document.createElement("button");
+    card.className = "team-card";
+    card.setAttribute("aria-haspopup", "dialog");
+    card.innerHTML = `<img class="team-avatar" alt="" loading="lazy">
+      <span><b></b><small></small></span>${icon("right")}`;
+    card.querySelector("img").src = member.avatar;
+    card.querySelector("b").textContent = member.name;
+    card.querySelector("small").textContent = member.relationship;
+    grid.append(card);
+
+    card.addEventListener("click", () => {
+      content.innerHTML = `<img class="profile-avatar" alt="">
+        <span class="profile-meta"></span><h3 id="profileName"></h3>
+        <p></p><div class="profile-links"></div>`;
+      content.querySelector("img").src = member.avatar;
+      content.querySelector(".profile-meta").textContent = member.relationship;
+      byId("profileName").textContent = member.name;
+      content.querySelector("p").textContent = member.description;
+      for (const [network, url] of Object.entries(member.socials || {})) {
+        if (!/^(https?|tg):\/\//i.test(url) || url === "https://t.me/") continue;
+        const label = network === "telegram" ? "Telegram" : network;
+        const link = externalLink(url, label);
+        link.className = "pill glass";
+        link.insertAdjacentHTML("beforeend", icon("external"));
+        content.querySelector(".profile-links").append(link);
+      }
+      modal.showModal();
+    });
+  }
+}
+
+function externalLink(url, label) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.textContent = label;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+function setupNotes() {
+  const notes = byId("notes");
+  const container = byId("postsContainer");
+  const retry = byId("retryPosts");
+
+  function renderBlock(block) {
+    const item = document.createElement("div");
+    item.className = "post-item";
+    const links = document.createElement("div");
+    links.className = "link-list";
+    const seen = new Set();
+    for (const raw of block.split("\n")) {
+      const line = raw.trim();
+      if (/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(line)) {
+        const url = /^https?:/i.test(line) ? line : "https://" + line;
+        if (!seen.has(url)) links.append(externalLink(url, line));
+        seen.add(url);
+      } else {
+        const p = document.createElement("p");
+        p.textContent = line;
+        item.append(p);
+      }
+    }
+    if (links.children.length) item.append(links);
+    return item;
+  }
+
+  async function load() {
+    container.textContent = "Загружаем записи…";
+    retry.hidden = true;
+    try {
+      const response = await fetch("posts.txt", { cache: "no-cache" });
+      if (!response.ok) throw new Error("Не удалось получить записи");
+      const text = await response.text();
+      const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);
+      container.replaceChildren(...blocks.map(renderBlock));
+      if (!blocks.length) container.textContent = "Пока нет заметок.";
+    } catch {
+      container.textContent = "Не удалось загрузить записи.";
+      retry.hidden = false;
+    }
+  }
+  notes.addEventListener("toggle", load, { once: true });
+  retry.addEventListener("click", load);
+}
+
+async function copyText(text, confirmation) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.className = "sr-only";
+    const focused = document.activeElement;
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    field.remove();
+    focused.focus({ preventScroll: true });
+    if (!copied) return notify("Не удалось скопировать. Выделите текст вручную.");
+  }
+  notify(confirmation);
+}
+
+byId("copyHandle").addEventListener("click", () => copyText("@Toolgool", "Ник скопирован"));
+document.addEventListener("contextmenu", event => {
+  const link = event.target.closest("a[href^='http']");
+  if (event.shiftKey && link) {
+    event.preventDefault();
+    copyText(link.href, "Ссылка скопирована");
+  }
+});
+
+setupNavigation();
+setupClock();
+setupScenes();
+setupPlayer();
+setupNotes();
+setupProfiles();
