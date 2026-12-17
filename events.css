@@ -191,7 +191,7 @@ html:not([data-event="newyear"]) .tl-fireworks,
 [data-event="newyear"] .tl-scene {
   background-image: url("images/newyear.svg"), url("images/winter.svg");
 }
-[data-event="halloween"] .tl-scene { background-image: url("images/halloween.svg") }
+[data-event="halloween"] .tl-scene { background-image: url("images/halloween.svg?v=2") }
 [data-event] .portrait-caption { text-shadow: 0 1px 5px #000 }
 
 /* На 404 используем те же даты и палитру. */
@@ -200,6 +200,11 @@ html:not([data-event="newyear"]) .tl-fireworks,
 [data-event] .top + .hero .profile { background: var(--event-card) }
 [data-event] .top + .hero .float-tag { background: var(--event-card); border-color: var(--event-edge) }
 
+/* Сохраняем пропорции пейзажа и оставляем свободным низ аватара. */
+@media (min-width: 801px) and (max-width: 1210px) {
+  [data-event] .tl-hero .portrait { height: auto; aspect-ratio: .84 }
+  [data-event] .tl-art-chip { font-size: 8px; letter-spacing: .08em; padding: 10px; gap: 9px }
+}
 @media (max-width: 1000px) {
   .tl-fireworks { width: 44px; min-height: 44px; padding: 0; justify-content: center }
   .tl-fireworks span { display: none }
@@ -211,6 +216,10 @@ html:not([data-event="newyear"]) .tl-fireworks,
   .tl-event { gap: 10px }
 }
 @media (max-width: 580px) {
+  [data-event] .tl-hero .hero-art { height: 352px !important; transform: none }
+  [data-event] .tl-chip-top { top: 6% }
+  [data-event] .tl-chip-bottom { bottom: 0 }
+  [data-event] .tl-art-coordinate { letter-spacing: .1em }
   [data-event] .tl-hero .portrait-caption { bottom: 12px; left: 16px; right: 16px; font-size: 8px }
   [data-event="newyear"] :is(.header, .top)::after { background-size: 250px auto }
   [data-event="newyear"] .tl-hero-top { padding-top: 12px }
@@ -224,6 +233,7 @@ html:not([data-event="newyear"]) .tl-fireworks,
   [data-event="newyear"] .tl-event-heading { margin-right: auto }
 }
 @media (max-width: 365px) {
+  [data-event] .tl-art-coordinate { font-size: 7px }
   [data-event="newyear"] .tl-event-icon { display: none }
   .tl-countdown { padding-left: 7px; gap: 8px }
   .tl-event { font-size: 12px }

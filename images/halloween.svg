@@ -30,9 +30,11 @@
   <use xlink:href="#branch" transform="translate(337 339) scale(-1.08 1.23)"/>
   <path d="M0 324Q54 302 109 338T222 338Q277 318 350 333V410H0Z" fill="#150c1c"/>
   <path d="m95 344 3-21m-6 9 13 2m2 17 6-18m-6 6 11 3m87 11-4-20m-5 9 13-3" stroke="#150c1c" stroke-width="3"/>
+  <g transform="translate(73 10)">
   <ellipse cx="71" cy="336" rx="34" ry="32" fill="url(#halo)"/>
   <path d="M71 317q-3-4 0-8" stroke="#392032" stroke-width="4" fill="none"/>
   <path d="M71 317c-26-11-32 32-8 32h16c24 0 18-43-8-32Z" fill="#df651e"/>
   <path d="m56 323 12 6-10 2zm30 0-12 6 10 2zm-30 12 8 1 2-2 8 5 3-3 2 1 7-2q-15 18-30 0Z" fill="#ffea8f"/>
+  </g>
   <path d="M0 373Q89 334 160 357T350 338V410H0Z" fill="#0d0916"/>
 </svg>
