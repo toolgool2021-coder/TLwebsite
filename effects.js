@@ -115,6 +115,7 @@
 
       resetCard();
       ripples = [];
+      bursts = [];
       return;
     }
 
@@ -166,23 +167,91 @@
     progress.style.setProperty("--page-progress", value);
   }
 
-  // Вся отрисовка фона выполняется одним циклом.
+  // Сезонный фон использует те же частицы и кадр, что и звёзды.
+  const launch = document.querySelector(".tl-fireworks");
+  let bursts = [];
 
-  function draw(time) {
-    if (!active || !context) {
-      frame = 0;
-      return;
+  function celebrate() {
+    if (!active || root.dataset.event !== "newyear" || bursts.length) return;
+    const palette = ["#ffe19a", "#94ffe4", "#ffaca1", "#d7eaff", "#ffde80"];
+    bursts = palette.map((color, index) => ({
+      color, age: -index * .29,
+      x: width * ([.20, .78, .48, .86, .32][index] + Math.random() * .08 - .04),
+      y: height * (.13 + Math.random() * .32),
+      size: Math.min(width * .25, height * .22, 185) * (.75 + Math.random() * .35)
+    }));
+  }
+
+  if (launch && context) {
+    launch.hidden = false;
+    launch.addEventListener("click", celebrate);
+    document.addEventListener("tl:midnight", celebrate);
+  }
+
+  function drawBursts(delta) {
+    context.save();
+    context.lineCap = "round";
+    for (const burst of bursts) {
+      burst.age += delta;
+      const t = burst.age;
+      if (t < 0 || t > 1.5) continue;
+      context.strokeStyle = burst.color;
+      context.globalAlpha = (1 - t / 1.5) ** 1.6;
+      context.lineWidth = 2.2 - t;
+      const radius = burst.size * (1 - Math.exp(-3 * t));
+      const tail = radius * (.72 + t * .18);
+      context.beginPath();
+      for (let i = 0; i < 36; i++) {
+        const angle = i * Math.PI / 18;
+        const scale = 1 - (i % 3) * .21;
+        const dx = Math.cos(angle) * scale, dy = Math.sin(angle) * scale;
+        const y = burst.y + 36 * t * t;
+        context.moveTo(burst.x + dx * tail, y + dy * tail);
+        context.lineTo(burst.x + dx * radius, y + dy * radius);
+      }
+      context.stroke();
     }
+    context.restore();
+    bursts = bursts.filter(burst => burst.age < 1.5);
+  }
 
-    const delta = Math.min(
-      (time - previousTime) / 1000,
-      .05
-    );
+  function drawWeather(time, delta, autumn) {
+    context.save();
+    context.lineWidth = 1.1;
+    context.lineCap = "round";
+    for (const [index, star] of stars.entries()) {
+      const speed = star.speed * (autumn ? -3 : 4);
+      star.y = (star.y + speed * delta + height) % height;
+      const phase = star.phase + time * .00065;
+      const x = star.x + Math.sin(phase) * 22;
+      context.globalAlpha = .22 + .17 * star.size + .15 * Math.cos(phase);
+      if (!autumn && index % 9 === 0) {
+        context.save();
+        context.translate(x, star.y);
+        context.rotate(phase * .6);
+        context.strokeStyle = "#e1f6ff";
+        context.beginPath();
+        for (let arm = 0; arm < 6; arm++) {
+          context.moveTo(0, 0);
+          context.lineTo(0, -5.5);
+          context.moveTo(-1.6, -4.6);
+          context.lineTo(0, -3);
+          context.lineTo(1.6, -4.6);
+          context.rotate(Math.PI / 3);
+        }
+        context.stroke();
+        context.restore();
+      } else {
+        context.fillStyle = autumn ? (index % 4 ? "#ff964e" : "#bb90ff") : "#effaff";
+        context.beginPath();
+        context.arc(x, star.y, star.size * 1.18, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    context.restore();
+  }
 
-    previousTime = time;
-
-    context.clearRect(0, 0, width, height);
-
+  function drawSpace(time, delta) {
     // Звёзды и соединения.
 
     for (let index = 0; index < stars.length; index++) {
@@ -285,6 +354,33 @@
       );
       context.stroke();
     }
+  }
+
+  // Вся отрисовка фона выполняется одним циклом.
+
+  function draw(time) {
+    if (!active || !context) {
+      frame = 0;
+      return;
+    }
+
+    const delta = Math.min(
+      (time - previousTime) / 1000,
+      .05
+    );
+
+    previousTime = time;
+
+    context.clearRect(0, 0, width, height);
+
+    const theme = root.dataset.event;
+    if (theme === "winter" || theme === "newyear" || theme === "halloween") {
+      drawWeather(time, delta, theme === "halloween");
+    } else {
+      drawSpace(time, delta);
+    }
+    if (theme !== "newyear") bursts = [];
+    else if (bursts.length) drawBursts(delta);
 
     // Волны нажатия на фоне.
 
