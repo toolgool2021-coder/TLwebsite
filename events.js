@@ -12,14 +12,22 @@
     return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
   }
 
+  const effects = {
+    newyear: "Салют", winter: "Метель", halloween: "Стая", valentine: "Сердца",
+    nooruz: "Лепестки", independence: "Салют", custom: "Искры"
+  };
+  function available(config) {
+    return Object.entries(config.events || {}).filter(([, event]) =>
+      event?.enabled === true && Object.hasOwn(effects, event.theme)
+    );
+  }
+
   function calendar(config, now, preview, showTimer = true) {
     const offset = Number.isFinite(config.utcOffsetHours) ? config.utcOffsetHours : 6;
     const local = new Date(now + offset * 3600000);
     const year = local.getUTCFullYear();
     const today = pad(local.getUTCMonth() + 1) + "-" + pad(local.getUTCDate());
-    const entries = Object.entries(config.events || {}).filter(([, event]) =>
-      event?.enabled === true && ["newyear", "winter", "halloween", "custom"].includes(event.theme)
-    );
+    const entries = available(config);
     const mode = preview && entries.some(([key]) => key === preview) ? preview : config.mode;
     const match = entries.find(([key, { from, to }]) => {
       if (mode !== "auto") return key === mode;
@@ -45,7 +53,9 @@
 
   const config = window.TL_EVENTS;
   if (!config || config.mode === "off") return;
-  const preview = new URLSearchParams(location.search).get("event");
+  const entries = available(config);
+  const selected = new URLSearchParams(location.search).get("event");
+  let preview = selected === "off" || entries.some(([key]) => key === selected) ? selected : null;
   const root = document.documentElement;
   const panel = document.getElementById("tlEvent");
   const yearLabel = document.getElementById("year");
@@ -73,6 +83,12 @@
           const title = greeting ? "С Новым " + year + " годом!" : "До " + (year + 1) + " года";
           panel.querySelector(".tl-event-title").textContent = event.theme === "newyear" ? title : event.title;
           panel.querySelector(".tl-event-city").textContent = config.city;
+          panel.querySelector(".tl-event-icon use").setAttribute("href", "#badge-" + event.theme);
+          const launch = panel.querySelector(".tl-fireworks");
+          const label = effects[event.theme];
+          launch.querySelector("span").textContent = label;
+          launch.title = label === "Салют" ? "Запустить салют" : "Эффект «" + label + "»";
+          launch.setAttribute("aria-label", launch.title);
           if (greeting && lastYear === year - 1 && lastEvent === event) {
             document.dispatchEvent(new Event("tl:midnight"));
           }
@@ -91,6 +107,65 @@
       });
     }
     timeout = setTimeout(update, delay);
+  }
+
+  // Shareable previews leave the visitor's preferences and the public schedule intact.
+  const picker = document.getElementById("holidayPicker");
+  const toggle = document.getElementById("holidays");
+  if (picker && toggle) {
+    const options = picker.querySelector(".holiday-options");
+    const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+    function range(from, to) {
+      if (!validDate(from) || !validDate(to)) return "Вручную";
+      const [m,d] = from.split("-").map(Number);
+      const [n,e] = to.split("-").map(Number);
+      const end = e + " " + months[n-1];
+      if (from === to) return end;
+      return m === n ? d + "–" + end : d + " " + months[m-1] + " – " + end;
+    }
+    function option(key, theme, name, date) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.choice = key;
+      button.dataset.festival = theme;
+      const badge = panel.querySelector(".tl-event-icon").cloneNode(true);
+      badge.querySelector("use").setAttribute("href", "#badge-" + theme);
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const subtitle = document.createElement("small");
+      subtitle.textContent = date;
+      button.append(badge, title, subtitle);
+      options.append(button);
+    }
+    const offset = config.utcOffsetHours ?? 6;
+    option("auto", "auto", config.mode === "auto" ? "По календарю" : "По умолчанию",
+      config.city + " · UTC" + (offset >= 0 ? "+" : "") + offset);
+    option("off", "off", "Без праздника", "Обычный вид");
+    for (const [key,event] of entries) {
+      option(key, event.theme, event.title || "Новый год", range(event.from,event.to));
+    }
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      for (const button of options.children) {
+        button.setAttribute("aria-pressed", button.dataset.choice === (preview || "auto"));
+      }
+      picker.showModal();
+      picker.querySelector('[aria-pressed="true"]').focus();
+    });
+    options.addEventListener("click", e => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      const url = new URL(location.href);
+      preview = button.dataset.choice === "auto" ? null : button.dataset.choice;
+      if (preview) url.searchParams.set("event", preview);
+      else url.searchParams.delete("event");
+      url.hash = "";
+      history.replaceState(history.state, "", url);
+      picker.close();
+      update();
+      document.dispatchEvent(new Event("tl:preview"));
+      document.querySelector(".hero").scrollIntoView({block:"start"});
+    });
   }
 
   document.addEventListener("visibilitychange", update);

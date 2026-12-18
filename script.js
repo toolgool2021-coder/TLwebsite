@@ -132,12 +132,17 @@ function setupScenes() {
   }
 
   // Follow the winter calendar until the visitor picks another scene.
-  const season = new MutationObserver(() => {
-    const desired = root.dataset.event === "winter" ? 1 : 0;
+  function syncSeason() {
+    const desired = {winter:1, nooruz:2, independence:2}[root.dataset.event] || 0;
     if (desired !== requested) step(desired - requested);
-  });
-  season.observe(root, { attributes: true, attributeFilter: ["data-event"] });
-  if (root.dataset.event === "winter") step(1);
+  }
+  const season = new MutationObserver(syncSeason);
+  function followCalendar() {
+    season.observe(root, { attributes: true, attributeFilter: ["data-event"] });
+    syncSeason();
+  }
+  document.addEventListener("tl:preview", followCalendar);
+  followCalendar();
 
   function select(direction) {
     season.disconnect();

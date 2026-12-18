@@ -1,8 +1,21 @@
 /* Calendar and custom colors are set by events.js. */
 :root[data-event="custom"] { --accent: var(--tl-acid, #cca6ff); }
-:root[data-event="winter"] { --season: #90d8ff; }
-:root[data-event="halloween"] { --season: #ffab5c; }
-:root[data-event="newyear"] { --season: #ffda96; }
+[data-festival="winter"], :root[data-event="winter"] { --season: #90d8ff; }
+[data-festival="halloween"], :root[data-event="halloween"] { --season: #ffab5c; }
+[data-festival="newyear"], :root[data-event="newyear"] { --season: #ffda96; }
+[data-festival="nooruz"], :root[data-event="nooruz"] { --season: #ffc5da; }
+[data-festival="valentine"], :root[data-event="valentine"] { --season: #ff93ab; }
+[data-festival="independence"], :root[data-event="independence"] { --season: #ffcf60; }
+[data-festival="off"] { --season: #b9bbce; }
+[data-festival="auto"] { --season: #8aebc3; }
+[data-event="valentine"]:is(:not([data-theme]), [data-theme="ember"]) { --accent: #ff5d96; --button: #b5225c; }
+[data-event="halloween"]:is(:not([data-theme]), [data-theme="ember"]) { --accent: #ff893d; --button: #b3440c; }
+[data-event="nooruz"][data-theme="gold"] { --accent: #ffaca0; --button: #a73e4e; }
+[data-event="independence"][data-theme="gold"] { --accent: #ffce5b; --button: #bd2017; }
+[data-event="valentine"] .scene[data-theme="ember"] { filter: hue-rotate(-27deg); }
+[data-event="halloween"] .scene[data-theme="ember"] { filter: hue-rotate(-67deg) saturate(.8); }
+[data-event="nooruz"] .scene[data-theme="gold"] { filter: hue-rotate(-33deg) saturate(.8); }
+[data-event="independence"] .scene[data-theme="gold"] { filter: hue-rotate(-35deg) saturate(1.6); }
 [data-event] .hero-copy:has(.tl-event) .location { display: none; }
 .tl-event, .tl-countdown, .tl-fireworks {
   display: flex;
@@ -19,11 +32,8 @@
   color: var(--tl-acid, var(--season, var(--accent)));
 }
 .tl-event-icon { width: 29px; height: 29px; flex: none; }
-.tl-event-icon > *, .tl-event-city { display: none; }
-[data-event="newyear"] :is(.event-pine, .tl-event-city),
-[data-event="winter"] .event-crystal,
-[data-event="halloween"] .event-pumpkin,
-[data-event="custom"] .event-spark { display: block; }
+.tl-event-city { display: none; }
+[data-event="newyear"] .tl-event-city { display: block; }
 .tl-event-city, .tl-countdown span { color: #c6c0be; font-weight: 500; }
 .tl-event-city { font-size: 11px; letter-spacing: .05em; margin-top: 3px; }
 .tl-countdown { gap: 12px; padding-left: 14px; border-left: 1px solid var(--line); }
@@ -46,17 +56,17 @@
 }
 .tl-fireworks {
   border-radius: 32px;
-  border: 1px solid #ffd99650;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
   padding-inline: 13px;
   min-height: 42px;
   gap: 7px;
-  background: #ffce710d;
+  background: color-mix(in srgb, currentColor 6%, transparent);
   color: inherit;
   font-size: 12px;
   transition: background .3s;
 }
-.tl-fireworks:hover { background: #ffcd761e; }
-html:not([data-event="newyear"]) .tl-fireworks, .no-effects .tl-fireworks { display: none; }
+.tl-fireworks:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+.no-effects .tl-fireworks { display: none; }
 #tlSpaceCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
 
 /* The light strand stays at the top of the scene when the header follows the reader. */
@@ -64,8 +74,8 @@ html:not([data-event="newyear"]) .tl-fireworks, .no-effects .tl-fireworks { disp
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 28px;
-  background: url("images/garland.svg") repeat-x center top / 190px auto;
+  height: 32px;
+  background: url("images/garland.svg") repeat-x center top / 232px auto;
   pointer-events: none;
   animation: lights 3.8s ease-in-out infinite alternate;
 }
@@ -88,13 +98,13 @@ html:not([data-event="newyear"]) .tl-fireworks, .no-effects .tl-fireworks { disp
   100% { opacity: 0; transform: translate(8px, 7vh); }
 }
 @media (max-width: 1000px) {
-  .tl-fireworks { width: 42px; padding: 0; }
+  .tl-fireworks { width: 44px; min-height: 44px; padding: 0; }
   .tl-fireworks span { display: none; }
   .tl-event { font-size: 13px; gap: 9px; }
   .tl-event-icon { width: 24px; }
   .tl-countdown { gap: 9px; padding-left: 10px; }
   .tl-countdown b { font-size: 18px; }
-  .tl-countdown span { min-width: 2.5em; font-size: 9px; }
+  .tl-countdown span { min-width: 2.4em; font-size: 9px; }
   .tl-countdown span + span::before { left: -4.5px; }
   [data-event="newyear"] .hero::before { background-size: 145px auto; }
 }
@@ -109,3 +119,140 @@ html:not([data-event="newyear"]) .tl-fireworks, .no-effects .tl-fireworks { disp
 @media (prefers-reduced-motion: reduce) {
   .tl-fireworks { display: none; }
 }
+
+/* The seasonal layer is behind the metal and all interactive elements. */
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 0%, #000 14%, #000 80%, transparent);
+}
+/* Skip full-screen compositing passes on the lightweight renderer. */
+.sky.lite { mask-image: none; }
+.baked .aura { mix-blend-mode: normal; }
+.hero:has(.sky.lite) .sparks i:nth-child(even) { display: none; }
+#holidays { position: relative; }
+[data-event] #holidays::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  top: 2px;
+  width: 7px;
+  height: 7px;
+  background: var(--season, var(--accent));
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--season, var(--accent));
+}
+#holidayPicker {
+  width: min(510px, 94vw);
+  max-height: 90svh;
+  background: radial-gradient(ellipse at 18% -25%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 56%), #101013;
+}
+#holidayHint { font-size: 14px; margin: 12px 0 22px; max-width: 90%; }
+.holiday-options {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+.holiday-options button {
+  --glint: var(--season, var(--accent));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  justify-content: flex-end;
+  border-radius: 18px;
+  border: 1px solid #ffffff21;
+  padding: 14px 16px;
+  gap: 4px;
+  background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--glint) 18%, transparent), transparent 86%), #161619;
+  transition: transform .32s var(--ease), border-color .25s, box-shadow .25s;
+}
+.holiday-options button::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  inset: 16px 15px auto auto;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+}
+.holiday-options [aria-pressed="true"]::after {
+  border-color: var(--glint);
+  background: var(--glint);
+  box-shadow: inset 0 0 0 3px #141416, 0 0 14px color-mix(in srgb, var(--glint) 45%, transparent);
+}
+.holiday-options button:is([aria-pressed="true"],:hover) { border-color: var(--glint); }
+.holiday-options button:hover { transform: translateY(-2px); }
+.holiday-options button:active { transform: scale(.97); }
+.holiday-options strong { font-size: 15px; line-height: 1.22; letter-spacing: -.02em; }
+.holiday-options small { color: #c6c6cb; font-size: 12px; }
+.holiday-options .tl-event-icon { color: var(--glint); margin-bottom: auto; height: 28px; padding-bottom: 3px; }
+#holidays:not([hidden]) ~ #effects { position: relative; }
+.tools:has(#holidays:not([hidden])) #playerBody { right: -116px; }
+@media (max-width: 900px) {
+  .tools:has(#holidays:not([hidden])) #playerBody { right: -174px; }
+}
+@media (max-width: 559px), (max-width: 740px) and (min-height: 601px), (max-aspect-ratio: 1/1) and (max-width: 1120px) {
+  .tools:has(#holidays:not([hidden])) #playerBody { right: -144px; }
+  .sky { height: calc(var(--art-height) + var(--art-top)); mask-image: linear-gradient(transparent, #000 20%, #000 82%, transparent); }
+}
+@media (max-width: 490px) {
+  #playerToggleBtn { width: 40px; height: 40px; font-size: 0; gap: 0; padding: 0; }
+  #holidayPicker { padding: 22px 16px 16px; }
+  .holiday-options { gap: 8px; }
+  .holiday-options button { border-radius: 14px; padding: 11px; }
+  .holiday-options strong { font-size: 13px; }
+  .holiday-options small { font-size: 11px; }
+  #holidayHint { font-size: 13px; margin-bottom: 16px; }
+}
+@media (max-width: 355px) {
+  .header .tools { gap: 4px; }
+  .tools:has(#holidays:not([hidden])) #playerBody { right: -132px; }
+  .brand { gap: 5px; font-size: 16px; }
+  .holiday-options strong { font-size: 12px; }
+}
+
+.season-drift {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  color: var(--season, var(--accent));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .7s;
+}
+.header.scrolled + .season-drift { opacity: .55; }
+.season-drift svg {
+  position: absolute;
+  top: -24px;
+  width: var(--size);
+  height: var(--size);
+  animation: season-fall 13s linear infinite paused;
+}
+.header.scrolled + .season-drift svg { animation-play-state: running; }
+[data-event="halloween"] .season-drift svg { animation-name: season-flight; }
+[data-event="valentine"] .season-drift svg { animation-direction: reverse; }
+@keyframes season-fall {
+  0%, 100% { opacity: 0; }
+  24%, 72% { opacity: .82; }
+  30% { transform: translate(18px, 30vh) rotate(110deg); }
+  74% { transform: translate(-22px, 74vh) rotate(240deg); }
+  to { transform: translate(8px, 103vh) rotate(360deg); }
+}
+@keyframes season-flight {
+  0%, 100% { opacity: 0; }
+  20%, 75% { opacity: .78; }
+  35% { transform: translate(-30px, 35vh) rotate(-18deg); }
+  70% { transform: translate(24px, 70vh) rotate(16deg); }
+  to { transform: translate(0, 103vh); }
+}
+.no-effects .season-drift { display: none; }
+@media (prefers-reduced-motion: reduce) { .season-drift { display: none; } }
+@media (max-width: 600px) { .season-drift svg:nth-child(n+9) { display: none; } }
