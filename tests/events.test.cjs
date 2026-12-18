@@ -61,3 +61,27 @@ test("Однодневный ивент и ошибочная дата", () => {
   assert.equal(theme("2029-05-31T18:00:00Z", settings), "custom");
   assert.equal(theme("2029-06-01T18:00:00Z", settings), undefined);
 });
+
+test("Праздничные темы и приоритет событий по времени Бишкека", () => {
+  const settings = {
+    ...config,
+    events: {
+      love: { enabled: true, theme: "valentine", from: "02-13", to: "02-15" },
+      spring: { enabled: true, theme: "nooruz", from: "03-20", to: "03-23" },
+      flag: { enabled: true, theme: "independence", from: "08-31", to: "08-31" },
+      ...config.events
+    }
+  };
+  for (const [date, expected] of [
+    ["2027-02-12T17:59:59Z", "winter"],
+    ["2027-02-12T18:00:00Z", "valentine"],
+    ["2027-02-15T17:59:59Z", "valentine"],
+    ["2027-02-15T18:00:00Z", "winter"],
+    ["2027-03-19T18:00:00Z", "nooruz"],
+    ["2027-03-23T18:00:00Z", undefined],
+    ["2027-08-30T18:00:00Z", "independence"],
+    ["2027-08-31T18:00:00Z", undefined]
+  ]) assert.equal(theme(date, settings), expected, date);
+  assert.equal(theme("2027-10-31", settings, "spring"), "nooruz");
+  assert.equal(theme("2027-10-31", settings, "off"), undefined);
+});

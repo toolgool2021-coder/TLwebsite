@@ -8,6 +8,7 @@
   let metal = stage.querySelector(".metal");
   const aura = stage.querySelector(".aura");
   const ctx = aura.getContext("2d");
+  const sky = window.createSky?.();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const { PI, sin, cos, exp, pow, min, max } = Math;
   const TAU = 2 * PI;
@@ -74,6 +75,7 @@
     const x = landscape.offsetLeft + w*(portrait ? .50 : .745);
     const y = landscape.offsetTop + h*(portrait ? .448 : .438);
     stage.style.cssText = `left:${x}px;top:${y}px;width:${cssWidth}px`;
+    sky?.resize(x,y,cssWidth);
     const pixels = min(1280,Math.round(cssWidth*1.2*min(2,devicePixelRatio)));
     if (metal.width !== pixels || metal.height !== pixels) {
       metal.width = pixels;
@@ -291,6 +293,7 @@
     frame.flash = active ? .14*beat+.46*exp(-pulseAge*4)+.26*intro : 0;
     frame.zoom = active ? .636-.156*intro-.11*kick-.084*scroll+.019*beat : .64;
     render(frame);
+    sky?.draw(t,beat*.55+kick,active);
     if (active) {
       atmosphere(t,beat+kick);
       schedule();
@@ -335,7 +338,13 @@
     if (event.pointerType!=="mouse") pointerX=pointerY=0;
   });
   hero.addEventListener("pointerleave",()=>{ pointerX=pointerY=0; });
-  stage.addEventListener("click",event=>{ if (!moved || !event.detail) pulse(); });
+  stage.addEventListener("click",event=>{
+    if (moved && event.detail) return;
+    pulse();
+    document.dispatchEvent(new Event("tl:crown"));
+  });
+  document.addEventListener("tl:preview", pulse);
+  document.querySelector(".tl-fireworks")?.addEventListener("click", pulse);
   stage.addEventListener("keydown",event=>{
     stage.classList.add("handled");
     if (event.key==="ArrowLeft" || event.key==="ArrowRight") {
@@ -364,6 +373,25 @@
   // Let the headings and cards animate once as they enter the viewport.
   // Content remains readable if scripts are delayed or animations are disabled.
   function setupPageMotion() {
+    // Short-lived sparks mark a fast swipe or pointer movement without replacing the cursor.
+    let prevX = 0, prevY = 0, previous = 0;
+    function trace(e) {
+      if (!enabled() || !e.isPrimary || document.querySelector("dialog[open]")) return;
+      const tap = e.type === "pointerdown";
+      if (!tap && (e.timeStamp-previous < 32 || Math.hypot(e.clientX-prevX,e.clientY-prevY) < 16)) return;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      previous = e.timeStamp;
+      const spark = document.createElement("i");
+      spark.setAttribute("aria-hidden","true");
+      spark.className = tap ? "tracer ring" : "tracer";
+      spark.style.cssText = `left:${prevX}px;top:${prevY}px`;
+      document.body.append(spark);
+      setTimeout(() => spark.remove(), 560);
+    }
+    document.addEventListener("pointermove",trace,{passive:true});
+    document.addEventListener("pointerdown",trace,{passive:true});
+
     const title = hero.querySelector("h1");
     const name = title.firstChild;
     title.setAttribute("aria-label", title.textContent);

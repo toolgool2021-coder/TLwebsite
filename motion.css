@@ -173,3 +173,103 @@ h1 span { animation: dot .85s .5s var(--ease) backwards; }
   }
   :root:not(.no-effects) :is(.team-card,.social-card,.directory-grid a):hover::before { opacity: 1; }
 }
+
+/* Hand-drawn wordmark entrance. */
+.brand-mark path { animation: trace 1.6s var(--ease) backwards; stroke-dasharray: 1; }
+.brand-mark path + path { animation-delay: .3s; }
+@keyframes trace { from { stroke-dashoffset: 1; color: var(--accent); } to { stroke-dashoffset: 0; } }
+.brand:hover .brand-mark { color: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); }
+#holidays:hover .icon { transform: rotate(-12deg) scale(1.1); }
+.tl-fireworks:hover svg { animation: twirl .9s var(--ease); }
+@keyframes twirl { from { transform: rotate(-90deg) scale(.6); } }
+
+/* The header, gallery and closing panel share a moving highlight. */
+.section-heading h2 span {
+  display: inline-block;
+  text-shadow: 0 0 .36em color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.enter h2 span { animation: dot .9s .18s var(--ease) backwards; }
+#projects { isolation: isolate; position: relative; }
+#projects::before, .closing::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 22% 33%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 50%),
+              radial-gradient(ellipse at 82% 68%, color-mix(in srgb, var(--season,var(--accent)) 9%, transparent), transparent 47%);
+  mask-image: linear-gradient(transparent,#000 20%,#000 75%,transparent);
+}
+#projects::before { mask-image: radial-gradient(ellipse at center, #000 30%, transparent 71%); }
+.closing { position: relative; isolation: isolate; overflow: hidden; }
+.closing::before {
+  background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--season,var(--accent)) 25%,transparent),transparent 62%);
+  animation: horizon 7s ease-in-out alternate infinite;
+}
+@keyframes horizon { from { opacity: .42; transform: scale(.85); } to { opacity: .92; transform: scale(1.2); } }
+
+.project { --shine: #ff6548; }
+.project:nth-child(2) { --shine: #c384ff; }
+.project:nth-child(3) { --shine: #66ccff; }
+.project:nth-child(4) { --shine: #ffbd63; }
+.project .cover { box-shadow: 0 10px 58px -26px color-mix(in srgb,var(--shine) 26%,transparent); }
+.project:is(:hover,:focus-visible) .circle {
+  background: color-mix(in srgb,var(--shine) 17%,transparent);
+  border-color: var(--shine);
+  color: var(--shine);
+  box-shadow: 0 0 25px color-mix(in srgb,var(--shine) 24%,transparent);
+}
+@supports (offset-path: inset(0 round 16px)) {
+  :root:not(.no-effects) .cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    z-index: 1;
+    width: 32%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--shine) 74%, #fff 94%, transparent);
+    filter: drop-shadow(0 0 7px var(--shine));
+    offset-path: inset(1px round clamp(14px, 1.6vw, 28px));
+    animation: perimeter 7s linear infinite;
+  }
+  .project:nth-child(even) .cover::before { animation-delay: -3.5s; }
+  @keyframes perimeter {
+    0%, 28%, 50%, 78%, 100% { opacity: 0; }
+    7%, 21%, 38%, 44%, 59%, 71%, 88%, 94% { opacity: .85; }
+    to { offset-distance: 100%; }
+  }
+}
+.team-avatar { transition: transform .5s var(--ease), box-shadow .5s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not(.no-effects) .team-card:hover .team-avatar {
+    transform: rotate(-7deg) scale(1.1);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 22px color-mix(in srgb,var(--accent) 34%,transparent);
+  }
+  .social-card:hover .icon:first-child { transform: rotate(-9deg) scale(1.14); }
+}
+.tracer {
+  position: fixed;
+  z-index: 7;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: white;
+  box-shadow: 0 0 6px var(--accent), 0 0 14px var(--season,var(--accent));
+  translate: -50% -50%;
+  animation: trail .52s ease-out forwards;
+}
+.tracer.ring {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--season,var(--accent));
+  background: transparent;
+  animation-name: ripple;
+}
+@keyframes trail { to { transform: translateY(13px) scale(.04); opacity: 0; } }
+@keyframes ripple { from { transform: scale(.25); } to { transform: scale(2.8); opacity: 0; } }
+.no-effects .tracer { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tracer, .cover::before { display: none; }
+}
