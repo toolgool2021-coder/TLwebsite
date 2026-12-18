@@ -20,16 +20,16 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://Toolgool.site/","name":"Toolgool | Веб-разработчик в Бишкеке — портфолио","mainEntity":{"@type":"Person","name":"Toolgool","alternateName":"TL","url":"https://Toolgool.site/","jobTitle":"Веб-разработчик","sameAs":["https://github.com/toolgool2021-coder","https://t.me/Toolgool","https://www.tiktok.com/@Toolgool2023","https://www.instagram.com/Toolgool2023","https://www.youtube.com/@Toolgool2023"],"@id":"https://Toolgool.site/#toolgool","image":"https://Toolgool.site/images/icon.jpg"}}</script>
 
   <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <link rel="stylesheet" href="events.css?v=4">
-  <link rel="stylesheet" href="motion.css?v=3">
+  <link rel="stylesheet" href="motion.css?v=4">
   <script src="events.config.js?v=2" defer></script>
   <script src="events.js?v=2" defer></script>
-  <script src="effects.js?v=4" defer></script>
+  <script src="effects.js?v=5" defer></script>
   <script src="data.js?v=3" defer></script>
-  <script src="script.js?v=9" defer></script>
+  <script src="script.js?v=10" defer></script>
   <script src="crown.js?v=1" defer></script>
-  <script src="motion.js?v=2" defer></script>
+  <script src="motion.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -153,15 +153,15 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="landscape" aria-hidden="true">
-        <img class="scene active" src="images/caldera.webp" fetchpriority="high" data-theme="ember" data-name="Вулкан" alt="">
+        <img class="scene active" src="images/caldera.webp" fetchpriority="high" data-source="caldera" data-theme="ember" data-name="Вулкан" alt="">
         <div class="sparks"></div>
       </div>
 
       <button type="button" class="sculpture" hidden aria-label="Вращать корону" aria-describedby="crownHelp">
         <canvas class="metal" aria-hidden="true"></canvas>
         <canvas class="aura" aria-hidden="true"></canvas>
-        <span class="gesture" aria-hidden="true">Потяни</span>
-        <span class="sr-only" id="crownHelp">Потяни влево или вправо, чтобы повернуть корону. Нажми, чтобы разобрать и собрать её.</span>
+        <span class="gesture" aria-hidden="true">Потяни или нажми</span>
+        <span class="sr-only" id="crownHelp">Поверни корону жестом или стрелками влево и вправо. Нажми на неё, Enter или пробел, чтобы собрать из звёзд логотип Toolgool.</span>
       </button>
       <div class="wrap hero-inner">
         <div class="hero-copy">
@@ -206,16 +206,18 @@
             </svg>
           </a>
           <div class="scene-controls" role="group" aria-label="Смена пейзажа">
-            <span class="sr-only" id="sceneInfo" role="status">Вулкан, 1 из 3</span>
+            <span class="sr-only" id="sceneInfo" role="status">Вулкан, 1 из 4</span>
             <button class="circle reverse" id="previousScene" aria-label="Предыдущий пейзаж"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-            <div class="scene-label" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24">
+            <button type="button" class="scene-label" id="chooseScene" aria-haspopup="dialog" aria-controls="scenePicker" aria-label="Выбрать пейзаж. Сейчас Вулкан" title="Выбрать пейзаж">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
                 <path class="ember" d="M12 2c1 7-6 7-4 12q-3-1-3-4c-5 12 12 17 15 6 1-4-1-7-3-8q0 3-2 4 2-6-3-10Z"/>
                 <path class="ice" d="M12 2v20m-3-17 3 3 3-3m-6 14 3-3 3 3M3.3 7l17.4 10M4.4 11.1 8.5 10 7.4 5.9m9.2 12.2L15.5 14l4.1-1.1M3.3 17 20.7 7M4.4 12.9 8.5 14l-1.1 4.1m9.2-12.2L15.5 10l4.1 1.1"/>
                 <path class="gold" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5m-2 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0"/>
+                <path class="space" d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM5.2 12q-5 4-4 5.5c1.8 3 23-8 21.5-11q-.7-1.3-6 .2M4 2v4M2 4h4"/>
               </svg>
               <span>Вулкан</span>
-            </div>
+              <svg class="chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m2 4 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
             <button class="circle" id="nextScene" aria-label="Следующий пейзаж"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>
         </div>
@@ -394,6 +396,12 @@
       <a class="pill glass reverse" href="#main">Наверх <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
     </div>
   </footer>
+
+  <dialog id="scenePicker" aria-labelledby="sceneTitle">
+    <form method="dialog"><button class="circle glass" aria-label="Закрыть пейзажи"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+    <h2 id="sceneTitle">Пейзажи<span>.</span></h2>
+    <div class="scene-options"></div>
+  </dialog>
 
   <dialog id="holidayPicker" aria-labelledby="holidayTitle" aria-describedby="holidayHint">
     <form method="dialog"><button class="circle glass" aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>

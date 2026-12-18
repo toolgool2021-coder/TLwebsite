@@ -36,15 +36,22 @@
 .baked .metal { transition: filter .65s ease; }
 [data-theme="ice"] .baked .metal { filter: hue-rotate(195deg) saturate(1.34) brightness(1.1); }
 [data-theme="gold"] .baked .metal { filter: sepia(.46) hue-rotate(32deg) saturate(1.85) brightness(1.45); }
+[data-theme="space"] .baked .metal { filter: hue-rotate(265deg) saturate(1.26) brightness(1.33); }
 .sculpture:disabled { cursor: auto; pointer-events: none; }
 .sculpture.still { display: none; }
 .hero:has(.still) .scene { content: url(images/ember.webp); }
 [data-theme="ice"] .hero:has(.still) .scene { content: url(images/ice.webp); }
 [data-theme="gold"] .hero:has(.still) .scene { content: url(images/gold.webp); }
+[data-theme="space"] .hero:has(.still) .scene { content: normal; }
+[data-theme="space"] .sculpture.still {
+  display: block;
+  background: url(images/crown.svg) center / 60% auto no-repeat;
+}
 
 /* Discoverable until the first interaction, outside the silhouette. */
 .gesture {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 12px;
   position: absolute;
@@ -108,6 +115,8 @@ h1 span { animation: dot .85s .5s var(--ease) backwards; }
 .hero-copy p, .hero .actions, .hero-bottom { animation: rise .72s .32s var(--ease) backwards; }
 .actions { animation-delay: .44s; }
 .hero-bottom { animation-delay: .52s; }
+/* Enabling motion partway through a visit must not replay the entrance. */
+.intro-done :is(h1 i, h1 span, .hero-copy p, .hero .actions, .hero-bottom, .brand-mark path) { animation: none; }
 .actions .primary { position: relative; overflow: hidden; }
 .actions .primary::after {
   position: absolute;

@@ -33,6 +33,10 @@ def check(browser, lite):
     expect(page.locator(".scene.active")).to_have_attribute("data-theme", "ember")
     stage.press("ArrowLeft")
     stage.press("Enter")
+    # The constellation replaces the metal for a moment, then restores it.
+    expect(stage.locator(".metal")).to_have_css("opacity", "0", timeout=8500)
+    assert page.evaluate("framePixels().some(v => v)")
+    expect(stage.locator(".metal")).to_have_css("opacity", "1", timeout=10000)
     page.locator("#nextScene").click()
     expect(page.locator("html")).to_have_attribute("data-theme", "ice")
 
@@ -67,7 +71,7 @@ def check(browser, lite):
         }""", timeout=3500)
     page.locator("#previousScene").click()
     expect(page.locator(".scene-label span")).to_have_text("Вулкан")
-    expect(page.locator("#sceneInfo")).to_have_text("Вулкан, 1 из 3")
+    expect(page.locator("#sceneInfo")).to_have_text("Вулкан, 1 из 4")
     assert not errors, errors
     page.close()
 

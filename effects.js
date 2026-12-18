@@ -11,10 +11,11 @@
   const noise = n => fract(sin(n*125.76 + 9.867)*42356.217);
   const fire = ["#ffd16c","#ff8659","#fff0c7","#ffb575"];
   const frost = ["#e0fdff","#b0ecff","#8dc6ff","#fffcff"];
+  const nebula = ["#ba83ff","#78dbff","#f6e6ff","#827bff"];
   const rose = ["#ff6381","#ffbcd7","#ff8587","#fff0df"];
   const magic = ["#ffad57","#ffa340","#c890ff","#ffe0a6"];
   const palettes = { newyear:fire, winter:frost, halloween:magic, valentine:rose, nooruz:rose, independence:fire };
-  const palette = () => palettes[event()] || ({ice:frost, gold:fire}[root.dataset.theme] || ["#ff4328","#ff9965","#fff4db"]);
+  const palette = () => palettes[event()] || ({ice:frost, gold:fire, space:nebula}[root.dataset.theme] || ["#ff4328","#ff9965","#fff4db"]);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const enabled = () => !document.hidden && !root.classList.contains("no-effects") && !reduced.matches;
   const hero = document.querySelector(".hero");
@@ -236,12 +237,29 @@
   }
 
   // Orbiting arcs with a traveling flare and small satellite stars.
-  function orbit(ctx,x,y,r,t,color,power) {
+  function orbit(ctx,x,y,r,t,color,power,spectrum) {
     ctx.save();
     ctx.translate(x,y);
     ctx.rotate(-.48+.1*sin(t*.37));
     ctx.scale(1,.78);
     ctx.strokeStyle=color;
+    // Mirror the bass-to-treble spectrum across the two halves of the orbit.
+    if (spectrum) {
+      ctx.lineWidth=max(1.2,r*.007);
+      ctx.lineCap="round";
+      for (let i=0;i<144;i++) {
+        const a=i*tau/144;
+        const bin=1+Math.floor(90*pow(min(i,144-i)/72,2));
+        const level=pow(spectrum[bin]/255,2);
+        if (level<.01) continue;
+        const dx=r*cos(a), dy=r*sin(a);
+        ctx.globalAlpha=.35+.65*level;
+        ctx.beginPath();
+        ctx.moveTo(1.03*dx,1.03*dy);
+        ctx.lineTo((1.04+.14*level)*dx,(1.04+.14*level)*dy);
+        ctx.stroke();
+      }
+    }
     for (let i=0;i<3;i++) {
       const a=t*(i===1?-.53:.36)+i*2.2;
       const radius=r*(1+i*.044);
@@ -254,6 +272,34 @@
       }
       ctx.globalAlpha=.95;
       star(ctx,radius*cos(a),radius*sin(a),i===0?9:5,color,t*.65);
+    }
+    ctx.restore();
+  }
+
+  // Short trails show the direction of a spin. In space the stars also drift
+  // towards the camera, stretching out when the crown releases a pulse.
+  function starlight(ctx,x,y,size,t,power,angle,speed) {
+    const space = root.dataset.theme === "space";
+    const spin = min(1,Math.abs(speed)/6);
+    if (!space && spin<.02) return;
+    const colors = space ? nebula : palette();
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(size,size*.82);
+    ctx.lineCap = "round";
+    for (let i=0;i<96;i++) {
+      const z = fract(i*.618+t*(.12+.09*noise(i)));
+      const r = .18+.68*z*z;
+      const a = i*2.4+angle*(.18+.36*noise(i+22));
+      const tail = a-speed*.028*z;
+      const inner = r*(space ? 1-.36*power*z-.012 : 1);
+      ctx.globalAlpha = min(1,4*z,4-4*z)*min(1,spin+(space ? .52+power : 0));
+      ctx.strokeStyle = colors[i%colors.length];
+      ctx.lineWidth = (.8+1.25*z)/size;
+      ctx.beginPath();
+      ctx.moveTo(inner*cos(tail),inner*sin(tail));
+      ctx.lineTo(r*cos(a),r*sin(a));
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -281,7 +327,7 @@
       ctx.setTransform(ratio,0,0,ratio,0,0);
       last=-1;
     }
-    function draw(t,power,active) {
+    function draw(t,power,active,spectrum,angle,speed) {
       if(!w || !h || (active && t>=last && t-last<interval && last>=0)) return;
       last=active?t:-1;
       ctx.clearRect(0,0,w,h);
@@ -321,7 +367,8 @@
         ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+w*.14,py-h*.115);ctx.stroke();
         glow(ctx,px,py,11,colors[i%colors.length]);
       }
-      orbit(ctx,x,y,size*(.538+power*.08),t,colors[0],power);
+      starlight(ctx,x,y,size,t,power,angle,speed);
+      orbit(ctx,x,y,size*(.538+power*(spectrum ? .032 : .08)),t,colors[0],power,spectrum);
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation="source-over";
       if(theme==="halloween") moon(ctx,center,top,size*.133);

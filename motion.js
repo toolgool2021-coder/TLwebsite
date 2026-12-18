@@ -13,7 +13,8 @@
   const { PI, sin, cos, exp, pow, min, max } = Math;
   const TAU = 2 * PI;
   const clamp = (x, lo = 0, hi = 1) => min(hi,max(lo,x));
-  const colors = { ember: [1,.105,.026], ice: [.055,.58,1], gold: [1,.55,.074] };
+  const colors = { ember: [1,.105,.026], ice: [.055,.58,1], gold: [1,.55,.074], space: [.51,.18,1] };
+  const trails = {ember:"#ff3510", ice:"#32afff", gold:"#ffb121", space:"#b16bff"};
   const theme = () => root.dataset.theme || "ember";
   const enabled = () => !root.classList.contains("no-effects") && !reduce.matches;
   const frame = {
@@ -26,7 +27,8 @@
   let visible = true, raf = 0, last = 0, elapsed = 0;
   let angle = 0, velocity = 0, pointerX = 0, pointerY = 0;
   let drag = null, moved = false, scroll = 0, pulseAge = 10;
-  let beat = 0;
+  const signDuration = 3.06;
+  let beat = 0, signAge = Infinity;
   let slow = 0, loadingAtlas = false;
   const peaks = window.createCrown?.heights || [];
 
@@ -43,8 +45,6 @@
       metal = fallback;
       const context = metal.getContext("2d");
       stage.classList.add("baked");
-      document.getElementById("crownHelp").textContent =
-        "Потяни влево или вправо, чтобы повернуть корону. Нажми для ускорения.";
       render = state => {
         const index = (Math.round(state.rotation[0]*112/PI)%56+56)%56;
         const pixels = metal.width;
@@ -112,6 +112,22 @@
     ctx.drawImage(glow,x-r,y-r,r*2,r*2);
   }
 
+  function flare(x,y,rotation,strength) {
+    bloom(x,y,scale*.088,strength);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(rotation);
+    ctx.fillStyle = "#fff8ec";
+    for (let j=0; j<2; j++) {
+      ctx.rotate(PI/2);
+      const len = scale*strength*(j ? .047 : .023);
+      ctx.beginPath();
+      ctx.moveTo(-len,0); ctx.lineTo(0,-1.3); ctx.lineTo(len,0); ctx.lineTo(0,1.3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // The metal and the flares use the same projection, including during disassembly.
   function reflections(t) {
     const [yaw,pitch,roll] = frame.rotation;
@@ -129,25 +145,81 @@
       const sy = -k*(frame.zoom*(x*sin(roll)+h*cos(roll))+frame.lift);
       const strength = pow(max(0,cos(a*3+t*1.6)),14)*clamp(depth+.6) + frame.flash;
       if (strength<.01) continue;
-      bloom(sx,sy,scale*.088,strength);
-      ctx.save();
-      ctx.translate(sx,sy);
-      ctx.rotate(.32+roll);
-      ctx.fillStyle = "#fff8ec";
-      ctx.globalAlpha = clamp(strength);
-      for (let j=0; j<2; j++) {
-        ctx.rotate(PI/2);
-        const len = scale*strength*(j ? .047 : .023);
-        ctx.beginPath();
-        ctx.moveTo(-len,0); ctx.lineTo(0,-1.3); ctx.lineTo(len,0); ctx.lineTo(0,1.3);
-        ctx.fill();
-      }
-      ctx.restore();
+      flare(sx,sy,.32+roll,strength);
     }
   }
 
+  // Sample the actual header logo once, in its 44 × 36 viewBox. Points fly in
+  // from different depths, settle on the strokes, then spiral back into orbit.
+  const stars = [];
+  const outline = new Path2D();
+  function sampleLogo() {
+    for (const path of document.querySelectorAll(".brand-mark path")) {
+      outline.addPath(new Path2D(path.getAttribute("d")));
+      const length = path.getTotalLength();
+      for (let d=0; d<length; d+=.24) {
+        const {x,y} = path.getPointAtLength(d);
+        const i = stars.length;
+        stars.push({x:x-22, y:y-18, phase:i*2.39996, depth:sin(i*71.7)});
+      }
+    }
+  }
+  function smooth(u) {
+    const v = clamp(u);
+    return v*v*(3-2*v);
+  }
+  function constellation(t, color) {
+    if (!stars.length) sampleLogo();
+    const unit = scale*.018;
+    const hold = smooth((signAge-.58)/.48) * smooth((2.42-signAge)/.47);
+    const hue = theme() === "space" ? "#75dfff" : "#fff2c1";
+    ctx.save();
+    ctx.translate(0, -scale*(.018+.014*sin(t*2)));
+    ctx.rotate(.045*frame.light[0]);
+    if (hold>0) {
+      ctx.save();
+      ctx.scale(unit,unit);
+      ctx.translate(-22,-18);
+      ctx.lineJoin = ctx.lineCap = "round";
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = .35*hold;
+      ctx.lineWidth = 1.5;
+      ctx.stroke(outline);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = .19;
+      ctx.globalAlpha = .92*hold;
+      ctx.stroke(outline);
+      ctx.restore();
+    }
+    for (let i=0; i<stars.length; i++) {
+      const {x,y,phase,depth} = stars[i];
+      const age = signAge-.115*depth;
+      const arrive = smooth((age-.11)/.89);
+      const depart = smooth((age-2.04)/.82);
+      const free = 1-arrive+depart;
+      const a = phase + 4.6*(arrive+depart) + t*.5;
+      const radius = scale*free*(.4+.13*depth+.11*sin(free*PI));
+      const px = x*unit*(1-free) + cos(a)*radius + unit*depth*.6;
+      const py = y*unit*(1-free) + sin(a)*radius*.76 + unit*.6*cos(i*73.2);
+      const intensity = smooth(age*4)*smooth((2.94-age)*4)*(.57+.43*sin(phase+t*4));
+      if (intensity<.05) continue;
+      const r = scale*(i%17===0 ? .0036 : .0021)*(1+depth*.42);
+      bloom(px,py,r*9,intensity*.78);
+      ctx.globalAlpha = intensity;
+      ctx.fillStyle = i%3===0 ? hue : "#fff";
+      ctx.fillRect(px-r,py-r,2*r,2*r);
+    }
+    // A travelling glint picks out each point as the constellation locks in.
+    for (const [x,y] of [[-20,-9],[0,-15],[20,-9]]) {
+      const light = hold*(.55+.45*cos(x*.17-signAge*6));
+      if (light<.01) continue;
+      flare(x*unit,y*unit,.15+.12*sin(t),light*1.4);
+    }
+    ctx.restore();
+  }
+
   function atmosphere(t, energy) {
-    const color = {ember:"#ff3510", ice:"#32afff", gold:"#ffb121"}[theme()];
+    const color = trails[theme()];
     if (color !== tint) { tintGlow(color); tint = color; }
     ctx.setTransform(1,0,0,1,size/2,height/2);
     ctx.clearRect(-size/2,-height/2,size,height);
@@ -217,7 +289,8 @@
         bloom(x,py,scale*.025,1-f);
       }
     }
-    reflections(t);
+    if (signAge < signDuration) constellation(t,color);
+    else reflections(t);
   }
 
   let analyser, samples;
@@ -254,6 +327,7 @@
     if (active) {
       elapsed += dt;
       pulseAge += dt;
+      signAge += dt;
     }
     let bass = 0;
     if (active && analyser && !audio.paused) {
@@ -292,8 +366,10 @@
     frame.spread = .98*intro+kick;
     frame.flash = active ? .14*beat+.46*exp(-pulseAge*4)+.26*intro : 0;
     frame.zoom = active ? .636-.156*intro-.11*kick-.084*scroll+.019*beat : .64;
-    render(frame);
-    sky?.draw(t,beat*.55+kick,active);
+    const dissolve = smooth((signAge-.1)/.48)*smooth((signDuration-signAge)/.66);
+    if (dissolve<1) render(frame);
+    if (dissolve || metal.style.opacity) metal.style.opacity = dissolve ? 1-dissolve : "";
+    sky?.draw(t,beat*.55+kick,active,analyser && !audio.paused ? samples : null,angle,velocity);
     if (active) {
       atmosphere(t,beat+kick);
       schedule();
@@ -305,6 +381,7 @@
 
   function pulse() {
     if (!enabled()) return;
+    signAge = Infinity;
     // Keep the orientation continuous even on two rapid presses.
     angle += 1.86*(1-pow(1-clamp(pulseAge/1.2),3));
     pulseAge = 0;
@@ -326,7 +403,10 @@
     pointerY = clamp(1-(event.clientY-rect.top)/rect.height*2,-1,1);
     if (!drag || drag.id!==event.pointerId) return;
     const delta = (event.clientX-drag.x)*TAU/cssWidth;
-    if (Math.abs(event.clientX-drag.start)>5) moved=true;
+    if (Math.abs(event.clientX-drag.start)>5) {
+      moved=true;
+      signAge=Infinity;
+    }
     angle += delta;
     velocity = clamp(1000*delta/max(12,event.timeStamp-drag.t),-8,8);
     drag.x = event.clientX;
@@ -339,15 +419,22 @@
   });
   hero.addEventListener("pointerleave",()=>{ pointerX=pointerY=0; });
   stage.addEventListener("click",event=>{
-    if (moved && event.detail) return;
+    if (!enabled() || (moved && event.detail)) return;
+    stage.classList.add("handled");
+    if (signAge < 2.8) {
+      if (signAge > .95) signAge = max(signAge,2);
+      return;
+    }
     pulse();
+    signAge = 0;
     document.dispatchEvent(new Event("tl:crown"));
   });
   document.addEventListener("tl:preview", pulse);
   document.querySelector(".tl-fireworks")?.addEventListener("click", pulse);
   stage.addEventListener("keydown",event=>{
-    stage.classList.add("handled");
     if (event.key==="ArrowLeft" || event.key==="ArrowRight") {
+      stage.classList.add("handled");
+      signAge=Infinity;
       event.preventDefault();
       velocity=event.key==="ArrowLeft" ? -4 : 4;
     }
@@ -358,6 +445,14 @@
     cancelAnimationFrame(raf);
     raf = 0;
     stage.disabled = !enabled() || stage.classList.contains("still");
+    if (stage.disabled) {
+      document.body.classList.add("intro-done");
+      elapsed = max(elapsed,1.48);
+      velocity = pointerX = pointerY = beat = 0;
+      pulseAge = signAge = Infinity;
+      drag = null;
+      metal.style.opacity = "";
+    }
     schedule();
   }
   new MutationObserver(changes=>{
