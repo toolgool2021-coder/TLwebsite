@@ -45,6 +45,29 @@ def check(browser, lite):
     page.emulate_media(reduced_motion="reduce")
     expect(stage).to_be_disabled()
     page.wait_for_function("!framePixels().some(v => v)")
+
+    # Keep touch targets separate even in the short landscape layout.
+    for width, height in [(320, 568), (390, 844), (568, 320), (1366, 768)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("""() => {
+            const controls = document.querySelectorAll(
+              '.cta .pill, .networks a, .scene-controls button, .footer-bottom a, .legal-links a'
+            );
+            const boxes = [document.querySelector('.sculpture').getBoundingClientRect()];
+            for (const button of controls) {
+                const rect = button.getBoundingClientRect();
+                if (rect.width < 44 || rect.height < 44 || rect.left < 0 || rect.right > innerWidth)
+                    return false;
+                if (boxes.some(b => rect.left < b.right && rect.right > b.left &&
+                                    rect.top < b.bottom && rect.bottom > b.top))
+                    return false;
+                boxes.push(rect);
+            }
+            return true;
+        }""", timeout=3500)
+    page.locator("#previousScene").click()
+    expect(page.locator(".scene-label span")).to_have_text("Вулкан")
+    expect(page.locator("#sceneInfo")).to_have_text("Вулкан, 1 из 3")
     assert not errors, errors
     page.close()
 

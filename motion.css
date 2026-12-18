@@ -29,15 +29,6 @@
 .sculpture:hover::before { opacity: 1; }
 .hero-inner { pointer-events: none; }
 .hero-inner .hero-copy, .hero-inner .hero-bottom { pointer-events: auto; }
-.counter em { font-style: normal; font-size: 11px; letter-spacing: .12em; color: #eee; }
-@media (max-width: 740px) {
-  .counter em { font-size: 10px; }
-  .counter span { width: 19px; }
-}
-@media (max-width: 390px) {
-  .counter b, .counter span { display: none; }
-}
-
 @media (scripting: none) {
   .scene { content: url(images/ember.webp); }
   .missing .scene { content: url(images/ice.webp); }
@@ -114,7 +105,7 @@ h1 span { animation: dot .85s .5s var(--ease) backwards; }
   65% { transform: translateY(-1.3em); }
   85% { transform: translateY(0) scale(1.06,.95); }
 }
-.hero-copy p, .actions, .hero-bottom { animation: rise .72s .32s var(--ease) backwards; }
+.hero-copy p, .hero .actions, .hero-bottom { animation: rise .72s .32s var(--ease) backwards; }
 .actions { animation-delay: .44s; }
 .hero-bottom { animation-delay: .52s; }
 .actions .primary { position: relative; overflow: hidden; }

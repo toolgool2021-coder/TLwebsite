@@ -99,7 +99,7 @@ function setupScenes() {
   }
   const scenes = [hero.querySelector(".scene"), newScene("ice", "Лёд", "glacier"), newScene("gold", "Золото", "dunes")];
   const controls = hero.querySelector(".scene-controls");
-  const counter = controls.querySelector("b");
+  const sceneName = controls.querySelector(".scene-label span");
   let requested = 0;
 
   async function step(direction) {
@@ -127,9 +127,7 @@ function setupScenes() {
       scene.classList.toggle("incoming", scene === target);
     });
     root.dataset.theme = target.dataset.theme;
-    controls.querySelector("em").textContent = target.dataset.name;
-    counter.textContent = String(index + 1).padStart(2, "0");
-    controls.style.setProperty("--progress", (index + 1) / scenes.length);
+    sceneName.textContent = target.dataset.name;
     byId("sceneInfo").textContent = `${target.dataset.name}, ${index + 1} из ${scenes.length}`;
   }
 
