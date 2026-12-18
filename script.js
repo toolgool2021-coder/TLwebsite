@@ -97,15 +97,34 @@ function setupScenes() {
     image.dataset.source = source;
     return image;
   }
-  const scenes = [hero.querySelector(".scene"), newScene("ice", "Лёд", "glacier"), newScene("gold", "Золото", "dunes")];
+  const scenes = [
+    hero.querySelector(".scene"),
+    newScene("ice", "Лёд", "glacier"),
+    newScene("gold", "Золото", "dunes"),
+    newScene("space", "Космос", "space")
+  ];
   const controls = hero.querySelector(".scene-controls");
+  const choose = byId("chooseScene");
+  const picker = byId("scenePicker");
+  const options = picker.querySelector(".scene-options");
   const sceneName = controls.querySelector(".scene-label span");
-  let requested = 0;
+  let current = 0, requested = 0;
+  let revision = 0;
 
-  async function step(direction) {
-    requested = (requested + direction + scenes.length) % scenes.length;
-    const index = requested;
+  function setLink(theme) {
+    const url = new URL(location.href);
+    if (theme) url.searchParams.set("scene", theme);
+    else url.searchParams.delete("scene");
+    history.replaceState(history.state, "", url);
+  }
+  async function showScene(index, manual) {
+    requested = index;
+    const request = ++revision;
     const target = scenes[index];
+    if (index === current) {
+      if (manual) setLink(target.dataset.theme);
+      return;
+    }
     if (!target.src) {
       target.src = `images/${target.dataset.source}.webp`;
       hero.querySelector(".sparks").before(target);
@@ -113,47 +132,81 @@ function setupScenes() {
     try {
       await target.decode();
     } catch {
+      if (request !== revision) return;
       target.removeAttribute("src");
-      if (index === requested) {
-        requested = scenes.findIndex(scene => scene.classList.contains("active"));
-        notify("Не удалось загрузить пейзаж");
-      }
+      requested = current;
+      notify("Не удалось загрузить пейзаж");
       return;
     }
     // Only the most recent selection may replace the visible scene.
-    if (index !== requested) return;
-    scenes.forEach(scene => {
-      scene.classList.toggle("active", scene === target);
-      scene.classList.toggle("incoming", scene === target);
-    });
+    if (request !== revision) return;
+    scenes[current].classList.remove("active", "incoming");
+    current = index;
+    target.classList.add("active");
+    if (!root.classList.contains("no-effects")) target.classList.add("incoming");
     root.dataset.theme = target.dataset.theme;
+    if (manual) setLink(target.dataset.theme);
     sceneName.textContent = target.dataset.name;
+    choose.setAttribute("aria-label", "Выбрать пейзаж. Сейчас " + target.dataset.name);
     byId("sceneInfo").textContent = `${target.dataset.name}, ${index + 1} из ${scenes.length}`;
   }
 
-  // Follow the winter calendar until the visitor picks another scene.
+  hero.addEventListener("animationend", event => {
+    if (event.animationName === "iris") event.target.classList.remove("incoming");
+  });
+
+  // An explicit landscape overrides the calendar until a new holiday is chosen.
   function syncSeason() {
     const desired = {winter:1, nooruz:2, independence:2}[root.dataset.event] || 0;
-    if (desired !== requested) step(desired - requested);
+    if (desired !== requested) showScene(desired, false);
   }
   const season = new MutationObserver(syncSeason);
   function followCalendar() {
     season.observe(root, { attributes: true, attributeFilter: ["data-event"] });
     syncSeason();
   }
-  document.addEventListener("tl:preview", followCalendar);
-  followCalendar();
+  document.addEventListener("tl:preview", () => {
+    setLink(null);
+    followCalendar();
+  });
 
-  function select(direction) {
+  function select(index) {
     season.disconnect();
-    step(direction);
+    showScene(index, true);
   }
+  function step(direction) {
+    select((requested + direction + scenes.length) % scenes.length);
+  }
+  const shared = new URLSearchParams(location.search).get("scene");
+  const initial = scenes.findIndex(scene => scene.dataset.theme === shared);
+  if (initial >= 0) select(initial);
+  else followCalendar();
 
-  byId("previousScene").addEventListener("click", () => select(-1));
-  byId("nextScene").addEventListener("click", () => select(1));
+  // Load the other three images only on demand.
+  choose.addEventListener("click", () => {
+    if (!options.childElementCount) scenes.forEach(({dataset}, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.scene = dataset.theme;
+      button.textContent = dataset.name;
+      button.style.backgroundImage = `url(images/${dataset.source}.webp)`;
+      button.addEventListener("click", () => {
+        picker.close();
+        choose.focus({preventScroll:true});
+        select(index);
+      });
+      options.append(button);
+    });
+    [...options.children].forEach((button, index) => button.setAttribute("aria-pressed", index === current));
+    picker.showModal();
+    options.children[current].focus();
+  });
+  byId("previousScene").addEventListener("click", () => step(-1));
+  byId("nextScene").addEventListener("click", () => step(1));
   controls.addEventListener("keydown", event => {
-    if (event.key === "ArrowLeft") select(-1);
-    if (event.key === "ArrowRight") select(1);
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    step(event.key === "ArrowLeft" ? -1 : 1);
   });
 
   // A horizontal swipe changes the scene. Let the browser handle vertical scrolling.
@@ -172,7 +225,7 @@ function setupScenes() {
     const end = event.changedTouches[0];
     const dx = end.clientX - start.clientX;
     if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(end.clientY - start.clientY)) {
-      select(dx < 0 ? 1 : -1);
+      step(dx < 0 ? 1 : -1);
     }
     start = null;
   });
@@ -183,6 +236,7 @@ function setupScenes() {
   function syncEffects() {
     const active = !disabled && !reduced.matches;
     root.classList.toggle("no-effects", !active);
+    if (!active) hero.querySelector(".incoming")?.classList.remove("incoming");
     toggle.setAttribute("aria-pressed", active);
     toggle.title = active ? "Выключить эффекты" : "Включить эффекты";
     if (reduced.matches) toggle.title = "Эффекты отключены в настройках устройства";
