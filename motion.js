@@ -312,6 +312,13 @@
     if (analyser.context.state === "suspended") analyser.context.resume().catch(()=>{});
   });
 
+  function readBass() {
+    if (!analyser || audio.paused) return 0;
+    analyser.getByteFrequencyData(samples);
+    return clamp((samples[1]+samples[2]-225)/265);
+  }
+  const portfolio = sky && window.createPortfolio?.(sky.lights, enabled, readBass);
+
   function tick(now) {
     raf = 0;
     const active = enabled();
@@ -329,11 +336,7 @@
       pulseAge += dt;
       signAge += dt;
     }
-    let bass = 0;
-    if (active && analyser && !audio.paused) {
-      analyser.getByteFrequencyData(samples);
-      bass = clamp((samples[1]+samples[2]-225)/265);
-    }
+    const bass = active ? readBass() : 0;
     beat += (bass-beat)*min(1,dt*20);
     const t = elapsed;
     const scrollTarget = clamp(scrollY/hero.offsetHeight);
@@ -441,6 +444,7 @@
   });
 
   function resume() {
+    portfolio?.refresh();
     last = 0;
     cancelAnimationFrame(raf);
     raf = 0;
@@ -508,7 +512,14 @@
         el.style.setProperty("--delay",min(stagger,240)+"ms");
         stagger += 75;
         el.classList.add("enter");
-        el.addEventListener("animationend", () => el.classList.remove("enter"), {once:true});
+        function finish(event) {
+          if (event.target !== el || event.pseudoElement) return;
+          el.classList.remove("enter");
+          el.removeEventListener("animationend",finish);
+          el.removeEventListener("animationcancel",finish);
+        }
+        el.addEventListener("animationend",finish);
+        el.addEventListener("animationcancel",finish);
       }
     }, {rootMargin:"0px 0px -4% 0px"});
     const targets = ".section-heading, .project, .team-card, .social-card, .closing .wrap, .directory-grid a";

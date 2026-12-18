@@ -360,7 +360,7 @@ function setupProfiles() {
     const card = document.createElement("button");
     card.className = "team-card";
     card.setAttribute("aria-haspopup", "dialog");
-    card.innerHTML = `<img class="team-avatar" alt="" loading="lazy">
+    card.innerHTML = `<span class="portrait"><img class="team-avatar" alt="" loading="lazy"></span>
       <span><b></b><small></small></span>${icon("right")}`;
     card.querySelector("img").src = member.avatar;
     card.querySelector("b").textContent = member.name;
@@ -368,7 +368,7 @@ function setupProfiles() {
     grid.append(card);
 
     card.addEventListener("click", () => {
-      content.innerHTML = `<img class="profile-avatar" alt="">
+      content.innerHTML = `<span class="portrait"><img class="profile-avatar" alt=""></span>
         <span class="profile-meta"></span><h3 id="profileName"></h3>
         <p></p><div class="profile-links"></div>`;
       content.querySelector("img").src = member.avatar;
@@ -412,7 +412,11 @@ function setupNotes() {
       const line = raw.trim();
       if (/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(line)) {
         const url = /^https?:/i.test(line) ? line : "https://" + line;
-        if (!seen.has(url)) links.append(externalLink(url, line));
+        if (!seen.has(url)) {
+          const link = externalLink(url, line);
+          link.style.setProperty("--order", Math.min(seen.size, 6));
+          links.append(link);
+        }
         seen.add(url);
       } else {
         const p = document.createElement("p");
@@ -460,9 +464,14 @@ async function copyText(text, confirmation) {
     if (!copied) return notify("Не удалось скопировать. Выделите текст вручную.");
   }
   notify(confirmation);
+  return true;
 }
 
-byId("copyHandle").addEventListener("click", () => copyText("@Toolgool", "Ник скопирован"));
+byId("copyHandle").addEventListener("click", async () => {
+  if (await copyText("@Toolgool", "Ник скопирован")) {
+    document.dispatchEvent(new Event("tl:copied"));
+  }
+});
 document.addEventListener("contextmenu", event => {
   const link = event.target.closest("a[href^='http']");
   if (event.shiftKey && link) {

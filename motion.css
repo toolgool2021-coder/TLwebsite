@@ -282,3 +282,128 @@ h1 span { animation: dot .85s .5s var(--ease) backwards; }
 @media (prefers-reduced-motion: reduce) {
   .tracer, .cover::before { display: none; }
 }
+
+/* Animated artwork stays inside the existing images and outside the hit targets. */
+.art-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cover .art-motion { transition: scale .8s var(--ease); mix-blend-mode: screen; }
+:root .cover:not(.in-view)::before, .closing:not(.in-view)::before { animation-play-state: paused; }
+@media (hover: hover) {
+  .project:hover .art-motion { scale: 1.05; }
+}
+:is(#socials, #people) .section-heading {
+  position: relative;
+  isolation: isolate;
+}
+.section-heading .art-motion {
+  z-index: -1;
+  height: clamp(100px, 12vw, 210px);
+  top: 50%;
+  translate: 0 -50%;
+  mask-image: linear-gradient(90deg, transparent 22%, #000 52%, #000 86%, transparent);
+}
+#socials .art-motion {
+  mask-image: linear-gradient(90deg, transparent 23%, #000 43%, #000 68%, transparent 86%);
+}
+.closing .art-motion { z-index: -1; }
+@media (max-width: 740px) {
+  #socials, #people { scroll-margin-top: 0; }
+  .section-heading .art-motion, #socials .art-motion {
+    height: 72px;
+    top: -72px;
+    translate: none;
+    mask-image: linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);
+  }
+}
+.no-effects .art-motion { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .art-motion { display: none; }
+}
+
+/* A glint travels from one network to the next, following the grid order. */
+.social-card { position: relative; }
+.social-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -1px auto auto 0;
+  width: 51%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent) 76%, white 94%, transparent);
+  box-shadow: 0 0 13px -2px var(--accent);
+  opacity: 0;
+  animation: signal 6s calc(var(--order) * .48s) linear infinite paused;
+}
+.social-card .icon:first-child { animation: ping-icon 6s calc(var(--order) * .48s) infinite paused; }
+.social-grid.in-view .social-card::after,
+.social-grid.in-view .social-card .icon:first-child { animation-play-state: running; }
+@keyframes signal {
+  0% { transform: scaleX(.08); transform-origin: left; }
+  3% { opacity: 1; }
+  14%,100% { transform: translateX(96%); opacity: 0; }
+}
+@keyframes ping-icon {
+  6% { color: var(--accent); filter: drop-shadow(0 0 10px var(--accent)); scale: 1.18; }
+  19%,100% { color: inherit; filter: none; scale: 1; }
+}
+.social-card:is(:hover,:focus-visible) .icon:first-child {
+  animation: none;
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+/* Light rings frame the portraits, including the opened profile. */
+.portrait { flex: none; display: block; position: relative; width: fit-content; }
+.portrait::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  border-radius: 50%;
+  background: conic-gradient(transparent 4%, var(--accent) 28%, #fff 31%, transparent 32% 60%, var(--accent) 82%, transparent 83%);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: portrait-orbit 5s linear infinite paused;
+}
+.team-card:nth-child(2n) .portrait::after { animation-direction: reverse; animation-delay: -1.4s; }
+.team-card:nth-child(3n) .portrait::after { animation-delay: -3.2s; }
+.team-grid.in-view .portrait::after, dialog[open] .portrait::after { animation-play-state: running; }
+@keyframes portrait-orbit { to { rotate: 1turn; } }
+.team-card:is(:hover,:focus-visible), .directory-grid a:is(:hover,:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: 0 0 34px -13px color-mix(in srgb,var(--accent) 40%,transparent);
+}
+#profileModal, #tlAccounts {
+  background: radial-gradient(ellipse at top left, color-mix(in srgb,var(--accent) 20%,transparent), transparent 58%), #121214;
+}
+#profileModal[open] .portrait { animation: portrait-arrive .65s var(--ease) backwards; }
+@keyframes portrait-arrive { from { transform: scale(.58) rotate(-22deg); opacity: .1; } }
+#profileModal[open] :is(.profile-meta, h3, p, .profile-links), #tlAccounts[open] .account,
+#notes[open] .link-list a { animation: rise .5s calc(55ms * var(--order,1)) var(--ease) backwards; }
+.profile-meta { display: block; margin-top: 20px; }
+#profileName, #tlAccounts .account:nth-of-type(2) { --order: 2; }
+#modalBody p, #tlAccounts .account:nth-of-type(3) { --order: 3; }
+.profile-links, #tlAccounts .account:nth-of-type(4) { --order: 4; }
+details[open] summary .plus { color: var(--accent); }
+details[open] summary .count { animation: kindle .5s var(--ease); }
+details summary { position: relative; }
+details summary::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform .75s var(--ease);
+  background: linear-gradient(90deg, transparent, var(--accent), var(--line));
+}
+details[open] summary::after { transform: scaleX(1); }
+.directory-grid a .icon, .legal-links .icon { transition: transform .35s var(--ease), color .35s; }
+:is(.directory-grid, .legal-links) a:is(:hover,:focus-visible) .icon { color: var(--accent); transform: translate(3px,-3px); }
+.footer-bottom .pill .icon { animation: lift-arrow 2.8s ease-in-out infinite paused; }
+footer.in-view .pill .icon { animation-play-state: running; }
+@keyframes lift-arrow { 0%,40%,100% { translate: 0; } 20% { translate: 0 4px; } }

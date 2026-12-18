@@ -401,7 +401,7 @@
       }
       ctx.restore();
     }
-    return {resize,draw};
+    return {resize,draw,lights:{glow,star,noise}};
   };
 
   // Short, user-triggered celebrations above the page. Never intercept taps or scrolling.
