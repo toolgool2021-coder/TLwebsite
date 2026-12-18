@@ -1,0 +1,175 @@
+/* Both canvases share the same projection center. Only the metal is a drag target. */
+.sculpture {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: 1.25;
+  border-radius: 48%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.sculpture:active { cursor: grabbing; }
+.sculpture canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.metal { width: 120%; aspect-ratio: 1; }
+.aura { width: 147%; aspect-ratio: 1.15; mix-blend-mode: screen; }
+.sculpture::before {
+  content: "";
+  position: absolute;
+  inset: -12% -8%;
+  background: radial-gradient(ellipse, color-mix(in srgb,var(--accent) 28%,transparent), transparent 70%);
+  opacity: .7;
+  transition: opacity .45s;
+}
+.sculpture:hover::before { opacity: 1; }
+.hero-inner { pointer-events: none; }
+.hero-inner .hero-copy, .hero-inner .hero-bottom { pointer-events: auto; }
+@media (scripting: none) {
+  .scene { content: url(images/ember.webp); }
+  .missing .scene { content: url(images/ice.webp); }
+}
+.baked .metal { transition: filter .65s ease; }
+[data-theme="ice"] .baked .metal { filter: hue-rotate(195deg) saturate(1.34) brightness(1.1); }
+[data-theme="gold"] .baked .metal { filter: sepia(.46) hue-rotate(32deg) saturate(1.85) brightness(1.45); }
+.sculpture:disabled { cursor: auto; pointer-events: none; }
+.sculpture.still { display: none; }
+.hero:has(.still) .scene { content: url(images/ember.webp); }
+[data-theme="ice"] .hero:has(.still) .scene { content: url(images/ice.webp); }
+[data-theme="gold"] .hero:has(.still) .scene { content: url(images/gold.webp); }
+
+/* Discoverable until the first interaction, outside the silhouette. */
+.gesture {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  top: 108%;
+  left: 50%;
+  translate: -50% -50%;
+  font: 600 11px var(--mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px #000;
+  pointer-events: none;
+  transition: opacity .45s;
+  animation: prompt 1.3s 1.25s both;
+}
+.gesture::before, .gesture::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid;
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+  animation: glide 1.7s ease-in-out infinite;
+}
+.gesture::before { rotate: -135deg; }
+@keyframes glide { 50% { transform: translate(4px,-4px); opacity: .55; } }
+@keyframes prompt { from { opacity: 0; } }
+.sculpture:disabled .gesture, .handled .gesture { opacity: 0; animation: none; }
+@media (max-width: 740px), (max-height: 650px) {
+  .gesture { font-size: 10px; top: 96%; }
+}
+@media (min-width: 741px) and (max-width: 1120px) and (max-aspect-ratio: 1/1) {
+  .gesture { top: 98%; }
+}
+
+/* A scene opens outwards from the location of the crown. */
+.scene.incoming { z-index: 1; animation: iris 1.05s var(--ease); transition: none; }
+.landscape::after, .sparks { z-index: 2; }
+@keyframes iris {
+  0% { clip-path: circle(0 at var(--center)); filter: brightness(2); }
+  60% { filter: brightness(1); }
+  100% { clip-path: circle(130% at var(--center)); }
+}
+
+h1 i {
+  display: inline-block;
+  font-style: normal;
+  transition: translate .45s var(--ease), color .5s;
+  animation: letter .82s cubic-bezier(.17,.78,.25,1.09) backwards;
+  animation-delay: calc(var(--index) * 48ms);
+}
+h1 span { animation: dot .85s .5s var(--ease) backwards; }
+@keyframes letter {
+  from { opacity: 0; transform: perspective(480px) translateY(.44em) rotateX(-75deg); }
+}
+@keyframes dot {
+  0% { opacity: 0; transform: translateY(-5em) scale(.6); }
+  40% { transform: translateY(0) scale(1.12,.8); }
+  65% { transform: translateY(-1.3em); }
+  85% { transform: translateY(0) scale(1.06,.95); }
+}
+.hero-copy p, .hero .actions, .hero-bottom { animation: rise .72s .32s var(--ease) backwards; }
+.actions { animation-delay: .44s; }
+.hero-bottom { animation-delay: .52s; }
+.actions .primary { position: relative; overflow: hidden; }
+.actions .primary::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(110deg,transparent 32%,#fff4,transparent 68%);
+  transform: translateX(-100%);
+  animation: glimmer 6.5s 1s infinite;
+  pointer-events: none;
+}
+@keyframes glimmer { 22%,100% { transform: translateX(100%); } }
+.offscreen .primary::after { animation-play-state: paused; }
+
+@supports (animation-timeline: scroll()) {
+  .header.scrolled::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent) 65%, #fff);
+    box-shadow: 0 1px 12px var(--accent);
+    transform-origin: left;
+    transform: scaleX(0);
+    animation: reading linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes reading { to { transform: scaleX(1); } }
+}
+
+.enter { animation: rise .75s var(--delay, 0ms) var(--ease) backwards; }
+.project.enter { animation-name: unfold; animation-duration: .95s; }
+.project.enter .caption { animation: rise .65s calc(var(--delay) + .2s) var(--ease) backwards; }
+@keyframes rise { from { opacity: 0; translate: 0 28px; } }
+@keyframes unfold {
+  from { opacity: .25; clip-path: inset(0 0 85% round 20px); translate: 0 46px; }
+  to { clip-path: inset(0 0 0 round 0); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not(.no-effects) h1 i:hover { translate: 0 -.075em; color: var(--accent); transition-duration: .18s; }
+  :root:not(.no-effects) h1 :is(i:has(+ i:hover),i:hover + i) { translate: 0 -.035em; }
+  .cover { transition: transform .55s var(--ease); }
+  .cover::after {
+    background: radial-gradient(ellipse 60% 80% at var(--x) var(--y),#ffffff35,transparent);
+    opacity: 0;
+    transition: opacity .5s;
+  }
+  :root:not(.no-effects) .project:hover .cover {
+    transform: perspective(960px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition-duration: .24s;
+  }
+  :root:not(.no-effects) .project:hover .cover::after { opacity: 1; }
+  .team-card, .social-card, .directory-grid a { position: relative; }
+  .team-card::before, .social-card::before, .directory-grid a::before {
+    position: absolute;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    background: radial-gradient(170px circle at var(--x) var(--y), color-mix(in srgb, var(--accent) 19%,transparent), transparent);
+    transition: opacity .32s;
+  }
+  :root:not(.no-effects) :is(.team-card,.social-card,.directory-grid a):hover::before { opacity: 1; }
+}
