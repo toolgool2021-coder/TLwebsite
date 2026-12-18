@@ -20,13 +20,16 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://Toolgool.site/","name":"Toolgool | Веб-разработчик в Бишкеке — портфолио","mainEntity":{"@type":"Person","name":"Toolgool","alternateName":"TL","url":"https://Toolgool.site/","jobTitle":"Веб-разработчик","sameAs":["https://github.com/toolgool2021-coder","https://t.me/Toolgool","https://www.tiktok.com/@Toolgool2023","https://www.instagram.com/Toolgool2023","https://www.youtube.com/@Toolgool2023"],"@id":"https://Toolgool.site/#toolgool","image":"https://Toolgool.site/images/icon.jpg"}}</script>
 
   <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=7">
   <link rel="stylesheet" href="events.css?v=3">
+  <link rel="stylesheet" href="motion.css?v=1">
   <script src="events.config.js" defer></script>
   <script src="events.js?v=1" defer></script>
   <script src="effects.js?v=3" defer></script>
   <script src="data.js?v=3" defer></script>
-  <script src="script.js?v=5" defer></script>
+  <script src="script.js?v=7" defer></script>
+  <script src="crown.js?v=1" defer></script>
+  <script src="motion.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -119,10 +122,16 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="landscape" aria-hidden="true">
-        <img class="scene active" src="images/ember.webp" fetchpriority="high" data-theme="ember" data-name="Вулкан" alt="">
+        <img class="scene active" src="images/caldera.webp" fetchpriority="high" data-theme="ember" data-name="Вулкан" alt="">
         <div class="sparks"></div>
       </div>
 
+      <button type="button" class="sculpture" hidden aria-label="Вращать корону" aria-describedby="crownHelp">
+        <canvas class="metal" aria-hidden="true"></canvas>
+        <canvas class="aura" aria-hidden="true"></canvas>
+        <span class="gesture" aria-hidden="true">Потяни</span>
+        <span class="sr-only" id="crownHelp">Потяни влево или вправо, чтобы повернуть корону. Нажми, чтобы разобрать и собрать её.</span>
+      </button>
       <div class="wrap hero-inner">
         <div class="hero-copy">
           <div class="location"><span class="beacon"></span>Бишкек, KG <time id="clock" aria-label="Местное время">UTC+6</time></div>
@@ -177,7 +186,7 @@
           </a>
           <div class="scene-controls" role="group" aria-label="Смена пейзажа">
             <span class="sr-only" id="sceneInfo" role="status">Вулкан, 1 из 3</span>
-            <div class="counter" aria-hidden="true"><b>01</b><span></span>03</div>
+            <div class="counter" aria-hidden="true"><b>01</b><span></span><em>Вулкан</em></div>
             <button class="circle glass reverse" id="previousScene" aria-label="Предыдущий пейзаж"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
             <button class="circle glass" id="nextScene" aria-label="Следующий пейзаж"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>

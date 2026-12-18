@@ -88,15 +88,16 @@ function setupNavigation() {
 
 function setupScenes() {
   const hero = document.querySelector(".hero");
-  function newScene(theme, name) {
+  function newScene(theme, name, source) {
     const image = new Image();
     image.alt = "";
     image.className = "scene";
     image.dataset.theme = theme;
     image.dataset.name = name;
+    image.dataset.source = source;
     return image;
   }
-  const scenes = [hero.querySelector(".scene"), newScene("ice", "Лёд"), newScene("gold", "Золото")];
+  const scenes = [hero.querySelector(".scene"), newScene("ice", "Лёд", "glacier"), newScene("gold", "Золото", "dunes")];
   const controls = hero.querySelector(".scene-controls");
   const counter = controls.querySelector("b");
   let requested = 0;
@@ -106,7 +107,7 @@ function setupScenes() {
     const index = requested;
     const target = scenes[index];
     if (!target.src) {
-      target.src = `images/${target.dataset.theme}.webp`;
+      target.src = `images/${target.dataset.source}.webp`;
       hero.querySelector(".sparks").before(target);
     }
     try {
@@ -121,8 +122,12 @@ function setupScenes() {
     }
     // Only the most recent selection may replace the visible scene.
     if (index !== requested) return;
-    scenes.forEach(scene => scene.classList.toggle("active", scene === target));
+    scenes.forEach(scene => {
+      scene.classList.toggle("active", scene === target);
+      scene.classList.toggle("incoming", scene === target);
+    });
     root.dataset.theme = target.dataset.theme;
+    controls.querySelector("em").textContent = target.dataset.name;
     counter.textContent = String(index + 1).padStart(2, "0");
     controls.style.setProperty("--progress", (index + 1) / scenes.length);
     byId("sceneInfo").textContent = `${target.dataset.name}, ${index + 1} из ${scenes.length}`;
@@ -151,7 +156,7 @@ function setupScenes() {
   // A horizontal swipe changes the scene. Let the browser handle vertical scrolling.
   let start;
   hero.addEventListener("touchstart", event => {
-    start = event.touches.length === 1 ? event.touches[0] : null;
+    start = event.touches.length === 1 && !event.target.closest(".sculpture") ? event.touches[0] : null;
   }, { passive: true });
   hero.addEventListener("touchmove", event => {
     if (!start || !event.cancelable) return;
@@ -190,7 +195,7 @@ function setupScenes() {
   syncEffects();
 
   const sparks = hero.querySelector(".sparks");
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 56; i++) {
     const spark = document.createElement("i");
     spark.style.left = Math.random() * 100 + "%";
     spark.style.top = 35 + Math.random() * 60 + "%";

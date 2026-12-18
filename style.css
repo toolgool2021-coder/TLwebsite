@@ -13,7 +13,7 @@
   --line: #ffffff24;
   --accent: #ff482d;
   --button: #d93419;
-  --art: url(images/ember.webp);
+  --art: url(images/caldera.webp);
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(.2,.7,.2,1);
   --header: clamp(80px, 7.4vw, 120px);
@@ -26,12 +26,12 @@
 :root[data-theme="ice"] {
   --accent: #5abaff;
   --button: #116bc9;
-  --art: url(images/ice.webp);
+  --art: url(images/glacier.webp);
 }
 :root[data-theme="gold"] {
   --accent: #ffb332;
   --button: #a95200;
-  --art: url(images/gold.webp);
+  --art: url(images/dunes.webp);
 }
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, button, input { margin: 0; }
@@ -178,6 +178,7 @@ img, svg { display: block; }
   padding-block: calc(var(--header) + 62px) 154px;
 }
 .landscape {
+  --center: 74.5% 44%;
   z-index: -1;
   position: absolute;
   left: 0;
@@ -462,7 +463,7 @@ dialog p { margin-bottom: 24px; }
 #playerBody { width: min(365px, 92vw); position: absolute; top: calc(100% + 16px); right: -58px; }
 .track, .player-controls, .volume { display: flex; align-items: center; }
 .track { gap: 14px; margin-bottom: 14px; font-weight: 700; font-size: 15px; }
-.album { width: 54px; height: 54px; flex-shrink: 0; background: var(--art) 96% center / cover; border-radius: 12px; }
+.album { width: 54px; height: 54px; flex-shrink: 0; background: url(images/ember.webp) 96% center / cover; border-radius: 12px; }
 #playerClose { margin: -10px -12px auto auto; color: var(--muted); }
 .music-time { margin-block: 0 12px; font-size: 11px; color: var(--muted); }
 .player-controls { gap: 2px; }
@@ -539,7 +540,7 @@ input[type="range"] { width: 100%; min-width: 0; height: 25px; display: block; a
   :root { --header: 66px; }
   .hero-inner { min-height: max(450px, 100svh); padding-block: 80px 95px; }
   .location { font-size: 10px; }
-  .hero-copy p { font-size: 15px; width: min(49vw, 380px); }
+  .hero-copy p { font-size: 15px; width: min(47vw, 380px); }
   h1 { font-size: min(10.7vw, 96px); }
   .actions { margin-top: 18px; gap: 10px; }
   .actions .pill { min-height: 44px; padding-inline: 14px; gap: 10px; font-size: 13px; }
@@ -576,6 +577,8 @@ input[type="range"] { width: 100%; min-width: 0; height: 25px; display: block; a
     gap: clamp(32px, 5svh, 65px);
   }
   .landscape {
+    --stacked: 1;
+    --center: 50% 45%;
     top: var(--art-top);
     height: var(--art-height);
     width: 100%;
@@ -663,17 +666,3 @@ input[type="range"] { width: 100%; min-width: 0; height: 25px; display: block; a
 .missing .header-inner { display: flex; justify-content: space-between; }
 .missing .hero-inner { min-height: 100svh; }
 .missing h1 { margin-bottom: .06em; }
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not(.no-effects) :is(.section-heading, .project, .social-grid, .team-card, .closing .wrap) {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
-    @keyframes reveal {
-      from { opacity: .55; translate: 0 20px; }
-      to { opacity: 1; translate: 0 0; }
-    }
-  }
-}

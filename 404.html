@@ -8,10 +8,13 @@
   <title>404 · Страница не найдена · Toolgool</title>
   <link rel="icon" type="image/svg+xml" href="/images/crown.svg">
   <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=7">
   <link rel="stylesheet" href="/events.css?v=3">
+  <link rel="stylesheet" href="/motion.css?v=1">
   <script src="/events.config.js" defer></script>
   <script src="/events.js?v=1" defer></script>
+  <script src="/crown.js?v=1" defer></script>
+  <script src="/motion.js?v=1" defer></script>
 </head>
 <body class="missing">
   <header class="header">
@@ -26,8 +29,14 @@
   </header>
   <main class="hero">
     <div class="landscape" aria-hidden="true">
-      <img class="scene active" src="/images/ice.webp" fetchpriority="high" alt="">
+      <img class="scene active" src="/images/glacier.webp" fetchpriority="high" alt="">
     </div>
+    <button type="button" class="sculpture" hidden aria-label="Вращать корону" aria-describedby="crownHelp">
+      <canvas class="metal" aria-hidden="true"></canvas>
+      <canvas class="aura" aria-hidden="true"></canvas>
+      <span class="gesture" aria-hidden="true">Потяни</span>
+      <span class="sr-only" id="crownHelp">Потяни влево или вправо, чтобы повернуть корону. Нажми, чтобы разобрать и собрать её.</span>
+    </button>
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <div class="location"><span class="beacon"></span>Страница не найдена</div>
